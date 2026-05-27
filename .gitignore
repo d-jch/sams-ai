@@ -1,0 +1,7 @@
+_fresh/
+node_modules/
+.deno/
+uploads/temp/
+*.log
+.env
+.env.local
