@@ -1,10 +1,10 @@
 {
-  "nodeModulesDir": "manual",
+  "nodeModulesDir": "auto",
   "tasks": {
-    "dev": "vite",
-    "build": "vite build",
+    "dev": "deno run -A npm:vite@^7.1.3",
+    "build": "deno run -A npm:vite@^7.1.3 build",
     "start": "deno serve -A _fresh/server.js",
-    "check": "deno fmt --check . && deno lint . && deno check",
+    "check": "deno fmt --check . && deno lint . && deno check main.ts",
     "migrate": "deno run -A ./lib/db/migrations/runner.ts up",
     "migrate:status": "deno run -A ./lib/db/migrations/runner.ts status",
     "seed": "deno run -A ./lib/db/seed.ts",

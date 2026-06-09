@@ -289,7 +289,7 @@ export default function BarcodeScanner() {
                 </tr>
               </thead>
               <tbody>
-                {received.value.map((s) => (
+                {received.value.map((s: ScannedSample) => (
                   <tr key={s.id}>
                     <td style="font-family: 'JetBrains Mono', monospace; font-size: 0.8rem;">
                       {s.sampleCode}
