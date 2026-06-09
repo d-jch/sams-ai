@@ -13,7 +13,10 @@ export default define.middleware(async (ctx) => {
   const session = await getSession(sessionId);
   if (!session) {
     const response = ctx.redirect("/login");
-    response.headers.set("Set-Cookie", `${getSessionCookieName()}=; Path=/; HttpOnly; Max-Age=0`);
+    response.headers.set(
+      "Set-Cookie",
+      `${getSessionCookieName()}=; Path=/; HttpOnly; Max-Age=0`,
+    );
     return response;
   }
 

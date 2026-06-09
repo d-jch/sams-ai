@@ -40,7 +40,7 @@ CREATE TABLE samples (
     sample_type_id      INTEGER NOT NULL REFERENCES sample_types(id),
     sample_name         VARCHAR(255),
     organism            VARCHAR(128),
-    status              VARCHAR(32) NOT NULL DEFAULT 'registered',
+    status              VARCHAR(32) NOT NULL DEFAULT 'draft',
     parent_id           UUID REFERENCES samples(id),
     relationship_type   VARCHAR(32),
     order_id            UUID,

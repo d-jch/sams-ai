@@ -1,8 +1,12 @@
 import { define } from "../../../../utils.ts";
-import { getCustomerById, updateCustomer, deleteCustomer } from "../../../../lib/domain/customer.ts";
+import {
+  deleteCustomer,
+  getCustomerById,
+  updateCustomer,
+} from "../../../../lib/domain/customer.ts";
 import { hasPermission } from "../../../../lib/auth/rbac.ts";
 
-export const handlers = define.handlers({
+export const handler = define.handlers({
   async GET(ctx) {
     if (!hasPermission(ctx.state.user!.permissions, "customer:read")) {
       return Response.json({ error: { code: "FORBIDDEN" } }, { status: 403 });
@@ -16,7 +20,11 @@ export const handlers = define.handlers({
       return Response.json({ error: { code: "FORBIDDEN" } }, { status: 403 });
     }
     const body = await ctx.req.json();
-    const customer = await updateCustomer(ctx.params.id, body, ctx.state.user!.id);
+    const customer = await updateCustomer(
+      ctx.params.id,
+      body,
+      ctx.state.user!.id,
+    );
     return Response.json({ data: customer });
   },
 

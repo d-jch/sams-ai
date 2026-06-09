@@ -1,10 +1,16 @@
-import { query, queryOne, execute } from "../db/query.ts";
+import { execute, query, queryOne } from "../db/query.ts";
 import { withTransaction } from "../db/transaction.ts";
-import { paginateParams, paginatedResult } from "../pagination.ts";
+import { paginatedResult, paginateParams } from "../pagination.ts";
 import { NotFoundError, ValidationError } from "../errors.ts";
 import { logAudit } from "../audit.ts";
-import type { Customer, CustomerContact, CustomerFilter, PaginatedResult } from "./types.ts";
+import type {
+  Customer,
+  CustomerContact,
+  CustomerFilter,
+  PaginatedResult,
+} from "./types.ts";
 
+// deno-lint-ignore no-explicit-any
 function rowToCustomer(row: any): Customer {
   return {
     id: row.id,
@@ -64,6 +70,7 @@ export async function listCustomers(
   );
   const total = parseInt(countResult?.count ?? "0");
 
+  // deno-lint-ignore no-explicit-any
   const rows = await query<any>(
     `SELECT * FROM customers WHERE ${where} ORDER BY created_at DESC LIMIT $${paramIdx++} OFFSET $${paramIdx}`,
     ...args,
@@ -77,17 +84,20 @@ export async function listCustomers(
 export async function getCustomerById(
   id: string,
 ): Promise<Customer & { contacts: CustomerContact[] }> {
+  // deno-lint-ignore no-explicit-any
   const row = await queryOne<any>`
     SELECT * FROM customers WHERE id = ${id} AND deleted_at IS NULL
   `;
   if (!row) throw new NotFoundError("Customer", id);
 
+  // deno-lint-ignore no-explicit-any
   const contacts = await query<any>`
     SELECT * FROM customer_contacts WHERE customer_id = ${id} ORDER BY is_primary DESC, name
   `;
 
   return {
     ...rowToCustomer(row),
+    // deno-lint-ignore no-explicit-any
     contacts: contacts.map((c: any) => ({
       id: c.id,
       customerId: c.customer_id,
@@ -119,12 +129,12 @@ export async function createCustomer(
   if (!input.name) throw new ValidationError("Customer name is required");
 
   const codeRow = await queryOne<{ code: string }>`
-    SELECT 'CUST-' || LPAD((COALESCE(MAX(SUBSTRING(customer_code FROM 6)::int), 0) + 1)::text, 5, '0') as code
-    FROM customers
+    SELECT 'CUST-' || LPAD(nextval('customer_code_seq')::text, 5, '0') as code
   `;
-  const customerCode = codeRow?.code ?? "CUST-00001";
+  const customerCode = codeRow!.code;
 
   const row = await withTransaction(async (client) => {
+    // deno-lint-ignore no-explicit-any
     const result = await client.queryObject<any>(
       `INSERT INTO customers (customer_code, name, type, contact_name, contact_email, contact_phone, address, billing_info, contract_type, notes, created_by, updated_by)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $11)
@@ -172,6 +182,7 @@ export async function updateCustomer(
   }>,
   userId: string,
 ): Promise<Customer> {
+  // deno-lint-ignore no-explicit-any
   const existing = await queryOne<any>`
     SELECT * FROM customers WHERE id = ${id} AND deleted_at IS NULL
   `;
@@ -181,32 +192,77 @@ export async function updateCustomer(
   const args: unknown[] = [userId];
   let idx = 2;
 
-  if (input.name !== undefined) { fields.push(`name = $${idx++}`); args.push(input.name); }
-  if (input.type !== undefined) { fields.push(`type = $${idx++}`); args.push(input.type); }
-  if (input.contactName !== undefined) { fields.push(`contact_name = $${idx++}`); args.push(input.contactName); }
-  if (input.contactEmail !== undefined) { fields.push(`contact_email = $${idx++}`); args.push(input.contactEmail); }
-  if (input.contactPhone !== undefined) { fields.push(`contact_phone = $${idx++}`); args.push(input.contactPhone); }
-  if (input.address !== undefined) { fields.push(`address = $${idx++}`); args.push(JSON.stringify(input.address)); }
-  if (input.billingInfo !== undefined) { fields.push(`billing_info = $${idx++}`); args.push(JSON.stringify(input.billingInfo)); }
-  if (input.contractType !== undefined) { fields.push(`contract_type = $${idx++}`); args.push(input.contractType); }
-  if (input.notes !== undefined) { fields.push(`notes = $${idx++}`); args.push(input.notes); }
-  if (input.isActive !== undefined) { fields.push(`is_active = $${idx++}`); args.push(input.isActive); }
+  if (input.name !== undefined) {
+    fields.push(`name = $${idx++}`);
+    args.push(input.name);
+  }
+  if (input.type !== undefined) {
+    fields.push(`type = $${idx++}`);
+    args.push(input.type);
+  }
+  if (input.contactName !== undefined) {
+    fields.push(`contact_name = $${idx++}`);
+    args.push(input.contactName);
+  }
+  if (input.contactEmail !== undefined) {
+    fields.push(`contact_email = $${idx++}`);
+    args.push(input.contactEmail);
+  }
+  if (input.contactPhone !== undefined) {
+    fields.push(`contact_phone = $${idx++}`);
+    args.push(input.contactPhone);
+  }
+  if (input.address !== undefined) {
+    fields.push(`address = $${idx++}`);
+    args.push(JSON.stringify(input.address));
+  }
+  if (input.billingInfo !== undefined) {
+    fields.push(`billing_info = $${idx++}`);
+    args.push(JSON.stringify(input.billingInfo));
+  }
+  if (input.contractType !== undefined) {
+    fields.push(`contract_type = $${idx++}`);
+    args.push(input.contractType);
+  }
+  if (input.notes !== undefined) {
+    fields.push(`notes = $${idx++}`);
+    args.push(input.notes);
+  }
+  if (input.isActive !== undefined) {
+    fields.push(`is_active = $${idx++}`);
+    args.push(input.isActive);
+  }
 
   args.push(id);
+  // deno-lint-ignore no-explicit-any
   const row = await queryOne<any>(
     `UPDATE customers SET ${fields.join(", ")} WHERE id = $${idx} RETURNING *`,
     ...args,
   );
 
-  await logAudit({ userId, action: "UPDATE", entityType: "customer", entityId: id });
+  await logAudit({
+    userId,
+    action: "UPDATE",
+    entityType: "customer",
+    entityId: id,
+  });
 
   return rowToCustomer(row!);
 }
 
-export async function deleteCustomer(id: string, userId: string): Promise<void> {
-  const existing = await queryOne`SELECT id FROM customers WHERE id = ${id} AND deleted_at IS NULL`;
+export async function deleteCustomer(
+  id: string,
+  userId: string,
+): Promise<void> {
+  const existing =
+    await queryOne`SELECT id FROM customers WHERE id = ${id} AND deleted_at IS NULL`;
   if (!existing) throw new NotFoundError("Customer", id);
 
   await execute`UPDATE customers SET deleted_at = now(), updated_by = ${userId} WHERE id = ${id}`;
-  await logAudit({ userId, action: "DELETE", entityType: "customer", entityId: id });
+  await logAudit({
+    userId,
+    action: "DELETE",
+    entityType: "customer",
+    entityId: id,
+  });
 }

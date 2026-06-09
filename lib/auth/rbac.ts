@@ -18,7 +18,10 @@ export function requirePermission(
   if (!hasPermission(userPermissions, required)) {
     throw new Response(
       JSON.stringify({
-        error: { code: "FORBIDDEN", message: `Missing permission: ${required}` },
+        error: {
+          code: "FORBIDDEN",
+          message: `Missing permission: ${required}`,
+        },
       }),
       { status: 403, headers: { "Content-Type": "application/json" } },
     );

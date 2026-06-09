@@ -3,12 +3,25 @@ import { define } from "../../utils.ts";
 import { queryOne } from "../../lib/db/query.ts";
 import { verifyPassword } from "../../lib/auth/password.ts";
 import { createSession } from "../../lib/auth/session.ts";
-import { getSessionCookieName } from "../../lib/auth/middleware.ts";
+import {
+  getClientIp,
+  getSessionCookieName,
+} from "../../lib/auth/middleware.ts";
+import { logAudit } from "../../lib/audit.ts";
+import {
+  checkLoginRateLimit,
+  clearLoginRateLimit,
+} from "../../lib/auth/ratelimit.ts";
+
+const IS_PRODUCTION = Deno.env.get("DENO_ENV") === "production";
+const SECURE_FLAG = IS_PRODUCTION ? "; Secure" : "";
 
 export const handler = define.handlers({
   GET(ctx) {
     if (ctx.state.user) {
-      const dest = ctx.state.user.permissions.includes("portal:read") ? "/portal" : "/samples";
+      const dest = ctx.state.user.permissions.includes("portal:read")
+        ? "/portal"
+        : "/samples";
       return ctx.redirect(dest);
     }
     return page({ error: null });
@@ -23,6 +36,14 @@ export const handler = define.handlers({
       return page({ error: "请输入用户名和密码" });
     }
 
+    const ip = getClientIp(ctx.req);
+    const rateLimit = checkLoginRateLimit(ip, username);
+    if (!rateLimit.allowed) {
+      return page({
+        error: `登录尝试过于频繁，请 ${rateLimit.retryAfterSeconds} 秒后再试`,
+      });
+    }
+
     const user = await queryOne<{
       id: string;
       username: string;
@@ -33,22 +54,45 @@ export const handler = define.handlers({
       WHERE username = ${username} AND deleted_at IS NULL
     `;
 
-    if (!user || !user.is_active || !(await verifyPassword(password, user.password_hash))) {
+    if (
+      !user || !user.is_active ||
+      !(await verifyPassword(password, user.password_hash))
+    ) {
+      await logAudit({
+        action: "LOGIN_FAILED",
+        entityType: "user",
+        entityId: username,
+        ipAddress: ip,
+        userAgent: ctx.req.headers.get("user-agent") ?? undefined,
+      });
       return page({ error: "用户名或密码错误" });
     }
 
     const session = await createSession(
       user.id,
-      ctx.req.headers.get("x-forwarded-for") ?? undefined,
+      ip,
       ctx.req.headers.get("user-agent") ?? undefined,
     );
+
+    clearLoginRateLimit(ip, username);
+
+    await logAudit({
+      userId: user.id,
+      action: "LOGIN",
+      entityType: "user",
+      entityId: user.id,
+      ipAddress: ip,
+      userAgent: ctx.req.headers.get("user-agent") ?? undefined,
+    });
 
     const permissions = session.user.permissions;
     const dest = permissions.includes("portal:read") ? "/portal" : "/samples";
     const response = ctx.redirect(dest);
     response.headers.set(
       "Set-Cookie",
-      `${getSessionCookieName()}=${session.id}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${8 * 60 * 60}`,
+      `${getSessionCookieName()}=${session.id}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${
+        8 * 60 * 60
+      }${SECURE_FLAG}`,
     );
     return response;
   },
@@ -61,7 +105,9 @@ export default define.page<typeof handler>(({ data }) => {
         {/* Logo */}
         <div style="text-align: center; margin-bottom: 2rem;">
           <div style="display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 12px; background: linear-gradient(135deg, #38bdf8, #4ade80); margin-bottom: 0.75rem;">
-            <span style="font-family: 'JetBrains Mono', monospace; font-size: 1.25rem; font-weight: 700; color: #020817;">S</span>
+            <span style="font-family: 'JetBrains Mono', monospace; font-size: 1.25rem; font-weight: 700; color: #020817;">
+              S
+            </span>
           </div>
           <h1 style="font-size: 1.5rem; font-weight: 700; color: var(--text); margin: 0; letter-spacing: -0.02em;">
             SAMS
@@ -73,8 +119,21 @@ export default define.page<typeof handler>(({ data }) => {
 
         {/* Error */}
         {data.error && (
-          <div class="sams-alert sams-alert-error" style="margin-bottom: 1.25rem;">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; margin-top: 1px;">
+          <div
+            class="sams-alert sams-alert-error"
+            style="margin-bottom: 1.25rem;"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              style="flex-shrink: 0; margin-top: 1px;"
+            >
               <circle cx="12" cy="12" r="10" />
               <line x1="15" y1="9" x2="9" y2="15" />
               <line x1="9" y1="9" x2="15" y2="15" />
@@ -115,6 +174,16 @@ export default define.page<typeof handler>(({ data }) => {
             登录
           </button>
         </form>
+
+        <p style="text-align: center; margin-top: 1rem; font-size: 0.82rem; color: var(--muted);">
+          还没有账户？{" "}
+          <a
+            href="/register"
+            style="color: var(--accent); text-decoration: none; font-weight: 500;"
+          >
+            立即注册
+          </a>
+        </p>
 
         {/* Footer */}
         <div style="text-align: center; margin-top: 1.5rem;">

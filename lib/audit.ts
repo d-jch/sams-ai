@@ -11,7 +11,9 @@ export async function logAudit(params: {
 }): Promise<void> {
   await execute`
     INSERT INTO audit_log (user_id, action, entity_type, entity_id, changes, ip_address, user_agent)
-    VALUES (${params.userId ?? null}, ${params.action}, ${params.entityType}, ${params.entityId},
+    VALUES (${
+    params.userId ?? null
+  }, ${params.action}, ${params.entityType}, ${params.entityId},
             ${params.changes ? JSON.stringify(params.changes) : null},
             ${params.ipAddress ?? null}, ${params.userAgent ?? null})
   `;

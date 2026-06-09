@@ -18,8 +18,15 @@ export default define.page<typeof handler>(({ data }) => {
       <div class="sams-page-header">
         <div>
           <div class="sams-eyebrow">order detail</div>
-          <h1 class="sams-page-title" style="font-family: 'JetBrains Mono', monospace;">{order.orderCode}</h1>
-          <p class="sams-page-subtitle">客户: {order.customer?.name ?? order.customerId}</p>
+          <h1
+            class="sams-page-title"
+            style="font-family: 'JetBrains Mono', monospace;"
+          >
+            {order.orderCode}
+          </h1>
+          <p class="sams-page-subtitle">
+            客户: {order.customer?.name ?? order.customerId}
+          </p>
         </div>
         <StatusBadge status={order.status} size="md" />
       </div>
@@ -47,7 +54,11 @@ export default define.page<typeof handler>(({ data }) => {
               </div>
               <div class="sams-info-row">
                 <span class="sams-info-key">报价金额</span>
-                <span class="sams-info-value">{order.quoteAmount ? `${order.quoteAmount} ${order.quoteCurrency}` : "—"}</span>
+                <span class="sams-info-value">
+                  {order.quoteAmount
+                    ? `${order.quoteAmount} ${order.quoteCurrency}`
+                    : "—"}
+                </span>
               </div>
               <div class="sams-info-row">
                 <span class="sams-info-key">联系人</span>
@@ -55,7 +66,9 @@ export default define.page<typeof handler>(({ data }) => {
               </div>
               <div class="sams-info-row">
                 <span class="sams-info-key">配送方式</span>
-                <span class="sams-info-value">{order.deliveryMethod ?? "—"}</span>
+                <span class="sams-info-value">
+                  {order.deliveryMethod ?? "—"}
+                </span>
               </div>
               {order.notes && (
                 <div class="sams-info-row">
@@ -71,40 +84,52 @@ export default define.page<typeof handler>(({ data }) => {
             <div class="sams-card-header">
               <span style="font-weight: 600; font-size: 0.9rem;">服务项目</span>
             </div>
-            {order.items && order.items.length > 0 ? (
-              <table class="sams-table">
-                <thead>
-                  <tr>
-                    <th>#</th>
-                    <th>服务</th>
-                    <th>类型</th>
-                    <th style="text-align: right;">数量</th>
-                    <th style="text-align: right;">单价</th>
-                    <th style="text-align: right;">小计</th>
-                    <th>状态</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {order.items.map((item) => (
-                    <tr key={item.id}>
-                      <td style="font-family: 'JetBrains Mono', monospace; font-size: 0.78rem;">{item.lineNumber}</td>
-                      <td style="font-weight: 500;">{item.serviceName}</td>
-                      <td style="font-size: 0.82rem; color: var(--muted);">{item.serviceType}</td>
-                      <td style="text-align: right;">{item.quantity}</td>
-                      <td style="text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem;">{item.unitPrice ?? "—"}</td>
-                      <td style="text-align: right; font-weight: 500; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem;">{item.totalPrice ?? "—"}</td>
-                      <td><StatusBadge status={item.status} /></td>
+            {order.items && order.items.length > 0
+              ? (
+                <table class="sams-table">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>服务</th>
+                      <th>类型</th>
+                      <th style="text-align: right;">数量</th>
+                      <th style="text-align: right;">单价</th>
+                      <th style="text-align: right;">小计</th>
+                      <th>状态</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            ) : (
-              <div class="sams-card-body">
-                <div class="sams-empty" style="padding: 1rem;">
-                  <span>暂无服务项目</span>
+                  </thead>
+                  <tbody>
+                    {order.items.map((item) => (
+                      <tr key={item.id}>
+                        <td style="font-family: 'JetBrains Mono', monospace; font-size: 0.78rem;">
+                          {item.lineNumber}
+                        </td>
+                        <td style="font-weight: 500;">{item.serviceName}</td>
+                        <td style="font-size: 0.82rem; color: var(--muted);">
+                          {item.serviceType}
+                        </td>
+                        <td style="text-align: right;">{item.quantity}</td>
+                        <td style="text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem;">
+                          {item.unitPrice ?? "—"}
+                        </td>
+                        <td style="text-align: right; font-weight: 500; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem;">
+                          {item.totalPrice ?? "—"}
+                        </td>
+                        <td>
+                          <StatusBadge status={item.status} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )
+              : (
+                <div class="sams-card-body">
+                  <div class="sams-empty" style="padding: 1rem;">
+                    <span>暂无服务项目</span>
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
           </div>
         </div>
 
@@ -117,20 +142,29 @@ export default define.page<typeof handler>(({ data }) => {
             <div class="sams-card-body">
               <div class="sams-info-row">
                 <span class="sams-info-key">创建</span>
-                <span class="sams-info-value" style="font-family: 'JetBrains Mono', monospace; font-size: 0.78rem;">
+                <span
+                  class="sams-info-value"
+                  style="font-family: 'JetBrains Mono', monospace; font-size: 0.78rem;"
+                >
                   {new Date(order.createdAt).toLocaleString("zh-CN")}
                 </span>
               </div>
               <div class="sams-info-row">
                 <span class="sams-info-key">更新</span>
-                <span class="sams-info-value" style="font-family: 'JetBrains Mono', monospace; font-size: 0.78rem;">
+                <span
+                  class="sams-info-value"
+                  style="font-family: 'JetBrains Mono', monospace; font-size: 0.78rem;"
+                >
                   {new Date(order.updatedAt).toLocaleString("zh-CN")}
                 </span>
               </div>
               {order.completedDate && (
                 <div class="sams-info-row">
                   <span class="sams-info-key">完成</span>
-                  <span class="sams-info-value" style="font-family: 'JetBrains Mono', monospace; font-size: 0.78rem;">
+                  <span
+                    class="sams-info-value"
+                    style="font-family: 'JetBrains Mono', monospace; font-size: 0.78rem;"
+                  >
                     {order.completedDate}
                   </span>
                 </div>

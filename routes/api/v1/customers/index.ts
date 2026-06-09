@@ -1,8 +1,11 @@
 import { define } from "../../../../utils.ts";
-import { listCustomers, createCustomer } from "../../../../lib/domain/customer.ts";
+import {
+  createCustomer,
+  listCustomers,
+} from "../../../../lib/domain/customer.ts";
 import { hasPermission } from "../../../../lib/auth/rbac.ts";
 
-export const handlers = define.handlers({
+export const handler = define.handlers({
   async GET(ctx) {
     if (!hasPermission(ctx.state.user!.permissions, "customer:read")) {
       return Response.json({ error: { code: "FORBIDDEN" } }, { status: 403 });
@@ -16,7 +19,15 @@ export const handlers = define.handlers({
       q: url.searchParams.get("q") ?? undefined,
     });
 
-    return Response.json({ data: result.items, pagination: { page: result.page, limit: result.limit, total: result.total, totalPages: result.totalPages } });
+    return Response.json({
+      data: result.items,
+      pagination: {
+        page: result.page,
+        limit: result.limit,
+        total: result.total,
+        totalPages: result.totalPages,
+      },
+    });
   },
 
   async POST(ctx) {

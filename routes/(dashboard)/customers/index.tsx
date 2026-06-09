@@ -9,7 +9,11 @@ export const handler = define.handlers({
     const p = parseInt(url.searchParams.get("page") ?? "1");
     const q = url.searchParams.get("q") ?? "";
 
-    const result = await listCustomers({ page: p, limit: 20, q: q || undefined });
+    const result = await listCustomers({
+      page: p,
+      limit: 20,
+      q: q || undefined,
+    });
 
     return page({ ...result, q });
   },
@@ -26,7 +30,16 @@ export default define.page<typeof handler>(({ data }) => {
           <p class="sams-page-subtitle">管理测序服务客户信息</p>
         </div>
         <a href="/customers/new" class="sams-btn sams-btn-primary">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
             <line x1="12" y1="5" x2="12" y2="19" />
             <line x1="5" y1="12" x2="19" y2="12" />
           </svg>
@@ -37,10 +50,20 @@ export default define.page<typeof handler>(({ data }) => {
       {/* Search */}
       <div class="sams-card" style="margin-bottom: 1rem;">
         <div class="sams-card-body" style="padding: 1rem 1.5rem;">
-          <form method="GET" style="display: flex; gap: 0.75rem; align-items: center;">
+          <form
+            method="GET"
+            style="display: flex; gap: 0.75rem; align-items: center;"
+          >
             <div style="flex: 1; position: relative;">
               <svg
-                width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
                 style="position: absolute; left: 0.75rem; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none;"
               >
                 <circle cx="11" cy="11" r="8" />
@@ -55,7 +78,16 @@ export default define.page<typeof handler>(({ data }) => {
               />
             </div>
             <button type="submit" class="sams-btn sams-btn-secondary">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
                 <circle cx="11" cy="11" r="8" />
                 <line x1="21" y1="21" x2="16.65" y2="16.65" />
               </svg>
@@ -82,16 +114,30 @@ export default define.page<typeof handler>(({ data }) => {
             {data.items.map((c) => (
               <tr key={c.id}>
                 <td>
-                  <a href={`/customers/${c.id}`} class="sams-link" style="font-weight: 500; font-family: 'JetBrains Mono', monospace; font-size: 0.82rem;">
+                  <a
+                    href={`/customers/${c.id}`}
+                    class="sams-link"
+                    style="font-weight: 500; font-family: 'JetBrains Mono', monospace; font-size: 0.82rem;"
+                  >
                     {c.customerCode}
                   </a>
                 </td>
                 <td style="font-weight: 500;">{c.name}</td>
-                <td style="font-size: 0.82rem; color: var(--muted);">{c.type}</td>
-                <td>{c.contactName ?? <span style="color: var(--muted);">—</span>}</td>
-                <td style="font-size: 0.82rem; color: var(--muted);">{c.contactEmail ?? "—"}</td>
+                <td style="font-size: 0.82rem; color: var(--muted);">
+                  {c.type}
+                </td>
                 <td>
-                  <a href={`/customers/${c.id}`} class="sams-btn sams-btn-ghost" style="padding: 0.25rem 0.625rem; font-size: 0.78rem;">
+                  {c.contactName ?? <span style="color: var(--muted);">—</span>}
+                </td>
+                <td style="font-size: 0.82rem; color: var(--muted);">
+                  {c.contactEmail ?? "—"}
+                </td>
+                <td>
+                  <a
+                    href={`/customers/${c.id}`}
+                    class="sams-btn sams-btn-ghost"
+                    style="padding: 0.25rem 0.625rem; font-size: 0.78rem;"
+                  >
                     详情
                   </a>
                 </td>
@@ -101,7 +147,17 @@ export default define.page<typeof handler>(({ data }) => {
               <tr>
                 <td colSpan={6}>
                   <div class="sams-empty">
-                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="opacity: 0.3;">
+                    <svg
+                      width="40"
+                      height="40"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      style="opacity: 0.3;"
+                    >
                       <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
                       <circle cx="9" cy="7" r="4" />
                       <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
@@ -116,7 +172,11 @@ export default define.page<typeof handler>(({ data }) => {
         </table>
       </div>
 
-      <Pagination page={data.page} totalPages={data.totalPages} baseUrl="/customers" />
+      <Pagination
+        page={data.page}
+        totalPages={data.totalPages}
+        baseUrl="/customers"
+      />
     </div>
   );
 });

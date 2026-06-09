@@ -1,19 +1,31 @@
 # SAMS 项目审查报告
 
-审查日期：2026-05-27  
-范围：Deno Fresh 2 应用、PostgreSQL 迁移、认证授权、领域模型、API/页面路由、实验室业务设计  
-结论：当前项目处于 LIMS 原型阶段，尚不适合商用测序实验室生产使用，更不适合长期无人实验室运行。需要先补齐安全边界、数据一致性、审计合规和测序实验室核心业务模型。
+审查日期：2026-05-27\
+范围：Deno Fresh 2 应用、PostgreSQL
+迁移、认证授权、领域模型、API/页面路由、实验室业务设计\
+结论：当前项目处于 LIMS
+原型阶段，尚不适合商用测序实验室生产使用，更不适合长期无人实验室运行。需要先补齐安全边界、数据一致性、审计合规和测序实验室核心业务模型。
 
 ## Fresh 2 文档核实结论
 
 已根据本地最新文档 `~/fresh/docs/latest/` 复核 Fresh 相关判断：
 
-- 纯 API 路由使用 `export const handlers = define.handlers(...)` 是 Fresh 2 文档写法。项目中 `routes/api/v1/**` 使用 `handlers` 与 Fresh 2 文档一致。
-- `deno lint` 当前报出的 `fresh-handler-export` 与本地 Fresh 2 文档冲突。该问题不应直接判定为 API 路由错误，更准确的结论是：lint 规则或版本可能与 Fresh 2 的 `handlers` 约定不匹配，需要调整 lint 配置或确认 Fresh/Deno lint 版本兼容性。
-- 带页面组件并通过 `page()` 传数据的路由使用 `export const handler = define.handlers(...)` 是 Fresh 2 文档写法，项目中多数页面路由写法正确。
-- `_middleware.ts` 默认导出 `define.middleware(...)` 是 Fresh 2 文档写法，项目中 dashboard/portal/API middleware 的导出形式正确。
-- Fresh 2 推荐使用 `HttpError` 和 `app.onError()` 处理 HTTP 错误。项目当前在 `main.ts` 顶层 middleware 中 catch 所有异常并返回 500，会丢失业务错误状态码。
-- Fresh 2 自带 `csrf()` middleware，项目目前未启用。对于登录、注册、客户资料修改、后台表单和 API，这是上线前必须补齐的安全措施。
+- 纯 API 路由使用 `export const handlers = define.handlers(...)` 是 Fresh 2
+  文档写法。项目中 `routes/api/v1/**` 使用 `handlers` 与 Fresh 2 文档一致。
+- `deno lint` 当前报出的 `fresh-handler-export` 与本地 Fresh 2
+  文档冲突。该问题不应直接判定为 API 路由错误，更准确的结论是：lint
+  规则或版本可能与 Fresh 2 的 `handlers` 约定不匹配，需要调整 lint 配置或确认
+  Fresh/Deno lint 版本兼容性。
+- 带页面组件并通过 `page()` 传数据的路由使用
+  `export const handler = define.handlers(...)` 是 Fresh 2
+  文档写法，项目中多数页面路由写法正确。
+- `_middleware.ts` 默认导出 `define.middleware(...)` 是 Fresh 2 文档写法，项目中
+  dashboard/portal/API middleware 的导出形式正确。
+- Fresh 2 推荐使用 `HttpError` 和 `app.onError()` 处理 HTTP 错误。项目当前在
+  `main.ts` 顶层 middleware 中 catch 所有异常并返回 500，会丢失业务错误状态码。
+- Fresh 2 自带 `csrf()`
+  middleware，项目目前未启用。对于登录、注册、客户资料修改、后台表单和
+  API，这是上线前必须补齐的安全措施。
 
 ## 最高优先级问题
 
@@ -27,11 +39,14 @@ const sortField = filter.sort ?? "created_at";
 ORDER BY s.${sortField} ${sortOrder}
 ```
 
-参数化只能保护 SQL 值，不能保护字段名。应改为白名单映射，例如只允许 `created_at`、`sample_code`、`status` 等明确字段。
+参数化只能保护 SQL 值，不能保护字段名。应改为白名单映射，例如只允许
+`created_at`、`sample_code`、`status` 等明确字段。
 
 ### 2. 注册流程泄露明文密码
 
-`routes/(auth)/register.tsx` 第一步收集密码后，把密码传到第二步页面数据并渲染为 hidden input。这样会把明文密码暴露到 HTML、浏览器历史、代理日志、错误快照或调试工具中。
+`routes/(auth)/register.tsx` 第一步收集密码后，把密码传到第二步页面数据并渲染为
+hidden input。这样会把明文密码暴露到
+HTML、浏览器历史、代理日志、错误快照或调试工具中。
 
 建议改为：
 
@@ -41,7 +56,9 @@ ORDER BY s.${sortField} ${sortOrder}
 
 ### 3. 后台页面缺少页面级 RBAC
 
-`routes/(dashboard)/_middleware.ts` 只验证登录，没有验证用户是否具备访问后台页面的权限。API 路由虽然有权限检查，但后台页面直接调用 domain/query 读库，可能绕过 API RBAC。
+`routes/(dashboard)/_middleware.ts`
+只验证登录，没有验证用户是否具备访问后台页面的权限。API
+路由虽然有权限检查，但后台页面直接调用 domain/query 读库，可能绕过 API RBAC。
 
 建议：
 
@@ -57,11 +74,13 @@ ORDER BY s.${sortField} ${sortOrder}
 - `createOrder()` 生成 `ORD-YYYYMMDD-0001`
 - 注册客户生成随机 `CYYYYxxxxxx`
 
-并发请求下会撞唯一键或产生用户可见失败。商用系统应改为数据库 sequence、日期分区 sequence、独立编号表加行锁，或带唯一冲突重试的编号服务。
+并发请求下会撞唯一键或产生用户可见失败。商用系统应改为数据库 sequence、日期分区
+sequence、独立编号表加行锁，或带唯一冲突重试的编号服务。
 
 ### 5. 错误处理错误地返回 500
 
-项目定义了 `AppError`、`NotFoundError`、`ValidationError`、`ConflictError`，但 `main.ts` 只特殊处理 `Response`，其他异常统一返回 500。
+项目定义了 `AppError`、`NotFoundError`、`ValidationError`、`ConflictError`，但
+`main.ts` 只特殊处理 `Response`，其他异常统一返回 500。
 
 影响：
 
@@ -130,7 +149,9 @@ ORDER BY s.${sortField} ${sortOrder}
 
 ### 数据库约束不足
 
-多数字段使用 `VARCHAR` 存枚举，例如 sample status、order status、qc status、priority、storage condition。应用层 TypeScript 类型无法保护数据库中的非法写入。
+多数字段使用 `VARCHAR` 存枚举，例如 sample status、order status、qc
+status、priority、storage condition。应用层 TypeScript
+类型无法保护数据库中的非法写入。
 
 建议增加：
 
@@ -144,12 +165,14 @@ ORDER BY s.${sortField} ${sortOrder}
 
 ### 事务边界不足
 
-部分业务操作跨多张表但没有在同一事务中完成。例如状态变更、custody event、audit log、storage location count 更新应作为一个原子操作。
+部分业务操作跨多张表但没有在同一事务中完成。例如状态变更、custody event、audit
+log、storage location count 更新应作为一个原子操作。
 
 建议：
 
 - 状态变更和审计同事务提交；
-- 样本库位移动时同时更新 custody、samples.storage_location_id、storage_locations.current_count；
+- 样本库位移动时同时更新
+  custody、samples.storage_location_id、storage_locations.current_count；
 - QC 结果录入和样本 QC 状态更新同事务；
 - 订单完成和样本/报告状态联动同事务。
 
@@ -189,7 +212,8 @@ ORDER BY s.${sortField} ${sortOrder}
 执行结果：
 
 - `deno task check` 失败：`deno fmt --check` 发现 40 个文件未格式化；
-- `deno lint .` 失败：46 个问题，其中 `fresh-handler-export` 与 Fresh 2 文档冲突，应单独处理；其他包括未使用变量、大量 `any`；
+- `deno lint .` 失败：46 个问题，其中 `fresh-handler-export` 与 Fresh 2
+  文档冲突，应单独处理；其他包括未使用变量、大量 `any`；
 - `deno check main.ts` 通过。
 
 建议：
@@ -236,6 +260,9 @@ ORDER BY s.${sortField} ${sortOrder}
 
 ## 总体判断
 
-项目方向是合理的：Fresh 2 + PostgreSQL 适合快速构建一个服务端渲染、数据库驱动的实验室管理系统。但当前实现还缺少商用 LIMS 的安全、合规、数据一致性和实验流程深度。
+项目方向是合理的：Fresh 2 + PostgreSQL
+适合快速构建一个服务端渲染、数据库驱动的实验室管理系统。但当前实现还缺少商用
+LIMS 的安全、合规、数据一致性和实验流程深度。
 
-短期有人参与的内部原型可以继续迭代；如果要承接真实客户样本，必须先完成第一、第二阶段。长期无人实验室应在稳定 LIMS 内核之上，再建设任务调度、设备集成和异常恢复体系。
+短期有人参与的内部原型可以继续迭代；如果要承接真实客户样本，必须先完成第一、第二阶段。长期无人实验室应在稳定
+LIMS 内核之上，再建设任务调度、设备集成和异常恢复体系。

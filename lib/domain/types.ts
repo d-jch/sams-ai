@@ -1,4 +1,6 @@
 export type SampleStatus =
+  | "draft"
+  | "submitted"
   | "registered"
   | "received"
   | "qc_pending"
@@ -15,6 +17,7 @@ export type SampleStatus =
 
 export type OrderStatus =
   | "draft"
+  | "submitted"
   | "quoted"
   | "confirmed"
   | "in_progress"
@@ -80,7 +83,7 @@ export interface Order {
   orderCode: string;
   customerId: string;
   status: OrderStatus;
-  orderDate: string;
+  orderDate: string | null;
   dueDate: string | null;
   completedDate: string | null;
   quoteAmount: number | null;

@@ -1,4 +1,4 @@
-import { queryOne, execute } from "../db/query.ts";
+import { execute, queryOne } from "../db/query.ts";
 import type { Session, User } from "../../utils.ts";
 
 export async function createSession(
@@ -8,7 +8,9 @@ export async function createSession(
 ): Promise<Session> {
   const result = await queryOne<{ id: string }>`
     INSERT INTO sessions (user_id, expires_at, ip_address, user_agent)
-    VALUES (${userId}, now() + interval '8 hours', ${ipAddress ?? null}, ${userAgent ?? null})
+    VALUES (${userId}, now() + interval '8 hours', ${ipAddress ?? null}, ${
+    userAgent ?? null
+  })
     RETURNING id
   `;
   if (!result) throw new Error("Failed to create session");
@@ -97,7 +99,11 @@ async function getUserPermissions(userId: string): Promise<string[]> {
   const perms = rows.permissions;
   if (Array.isArray(perms)) return perms as string[];
   if (typeof perms === "string") {
-    try { return JSON.parse(perms); } catch { return []; }
+    try {
+      return JSON.parse(perms);
+    } catch {
+      return [];
+    }
   }
   return [];
 }

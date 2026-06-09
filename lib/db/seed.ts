@@ -17,13 +17,22 @@ async function seed() {
       ON CONFLICT (name) DO NOTHING;
     `);
 
-    // Seed default admin user
-    const passwordHash = await hashPassword("admin123");
-    await client.queryObject(`
+    // Seed default admin user — password from env or generated
+    const envPassword = Deno.env.get("SAMS_ADMIN_PASSWORD");
+    if (!envPassword && Deno.env.get("DENO_ENV") === "production") {
+      throw new Error("SAMS_ADMIN_PASSWORD must be set in production");
+    }
+    const password = envPassword ?? crypto.randomUUID().slice(0, 16);
+    const passwordHash = await hashPassword(password);
+
+    await client.queryObject(
+      `
       INSERT INTO users (username, email, password_hash, display_name, is_active)
       VALUES ('admin', 'admin@sams.local', $1, '系统管理员', true)
       ON CONFLICT (username) DO NOTHING;
-    `, [passwordHash]);
+    `,
+      [passwordHash],
+    );
 
     // Assign admin role
     await client.queryObject(`
@@ -33,6 +42,11 @@ async function seed() {
       ON CONFLICT DO NOTHING;
     `);
 
+    if (!envPassword) {
+      console.log(
+        `⚠ Admin password: ${password} (save this, it won't be shown again)`,
+      );
+    }
     console.log("✓ Seed data inserted successfully.");
   } finally {
     client.release();

@@ -5,3 +5,8 @@ uploads/temp/
 *.log
 .env
 .env.local
+.claude/settings.local.json
+.codegraph/
+playwright-report/
+test-results/
+plugin.list.txt

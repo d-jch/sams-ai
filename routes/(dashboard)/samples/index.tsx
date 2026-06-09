@@ -11,7 +11,12 @@ export const handler = define.handlers({
     const q = url.searchParams.get("q") ?? "";
     const status = url.searchParams.get("status") ?? "";
 
-    const result = await listSamples({ page: p, limit: 20, q: q || undefined, status: status || undefined });
+    const result = await listSamples({
+      page: p,
+      limit: 20,
+      q: q || undefined,
+      status: status || undefined,
+    });
 
     return page({ ...result, q, status });
   },
@@ -29,7 +34,16 @@ export default define.page<typeof handler>(({ data }) => {
         </div>
         <div style="display: flex; gap: 0.5rem;">
           <a href="/samples/receive" class="sams-btn sams-btn-ghost">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
               <path d="M3 7V5a2 2 0 0 1 2-2h2" />
               <path d="M17 3h2a2 2 0 0 1 2 2v2" />
               <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
@@ -39,7 +53,16 @@ export default define.page<typeof handler>(({ data }) => {
             批量接收
           </a>
           <a href="/samples/new" class="sams-btn sams-btn-primary">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
               <line x1="12" y1="5" x2="12" y2="19" />
               <line x1="5" y1="12" x2="19" y2="12" />
             </svg>
@@ -51,10 +74,20 @@ export default define.page<typeof handler>(({ data }) => {
       {/* Search & Filter */}
       <div class="sams-card" style="margin-bottom: 1rem;">
         <div class="sams-card-body" style="padding: 1rem 1.5rem;">
-          <form method="GET" style="display: flex; gap: 0.75rem; align-items: center;">
+          <form
+            method="GET"
+            style="display: flex; gap: 0.75rem; align-items: center;"
+          >
             <div style="flex: 1; position: relative;">
               <svg
-                width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
                 style="position: absolute; left: 0.75rem; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none;"
               >
                 <circle cx="11" cy="11" r="8" />
@@ -68,18 +101,57 @@ export default define.page<typeof handler>(({ data }) => {
                 style="padding-left: 2.25rem;"
               />
             </div>
-            <select name="status" class="sams-select" style="width: auto; min-width: 140px;">
+            <select
+              name="status"
+              class="sams-select"
+              style="width: auto; min-width: 140px;"
+            >
               <option value="">全部状态</option>
-              <option value="registered" selected={data.status === "registered"}>已登记</option>
-              <option value="received" selected={data.status === "received"}>已接收</option>
-              <option value="qc_pending" selected={data.status === "qc_pending"}>QC待检</option>
-              <option value="in_storage" selected={data.status === "in_storage"}>存储中</option>
-              <option value="in_prep" selected={data.status === "in_prep"}>建库中</option>
-              <option value="sequencing" selected={data.status === "sequencing"}>测序中</option>
-              <option value="completed" selected={data.status === "completed"}>已完成</option>
+              <option
+                value="registered"
+                selected={data.status === "registered"}
+              >
+                已登记
+              </option>
+              <option value="received" selected={data.status === "received"}>
+                已接收
+              </option>
+              <option
+                value="qc_pending"
+                selected={data.status === "qc_pending"}
+              >
+                QC待检
+              </option>
+              <option
+                value="in_storage"
+                selected={data.status === "in_storage"}
+              >
+                存储中
+              </option>
+              <option value="in_prep" selected={data.status === "in_prep"}>
+                建库中
+              </option>
+              <option
+                value="sequencing"
+                selected={data.status === "sequencing"}
+              >
+                测序中
+              </option>
+              <option value="completed" selected={data.status === "completed"}>
+                已完成
+              </option>
             </select>
             <button type="submit" class="sams-btn sams-btn-secondary">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
                 <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
               </svg>
               筛选
@@ -105,20 +177,34 @@ export default define.page<typeof handler>(({ data }) => {
             {data.items.map((sample) => (
               <tr key={sample.id}>
                 <td>
-                  <a href={`/samples/${sample.id}`} class="sams-link" style="font-weight: 500;">
+                  <a
+                    href={`/samples/${sample.id}`}
+                    class="sams-link"
+                    style="font-weight: 500;"
+                  >
                     {sample.sampleCode}
                   </a>
                 </td>
                 <td>
                   <span class="sams-mono">{sample.barcode}</span>
                 </td>
-                <td>{sample.sampleName ?? <span style="color: var(--muted);">—</span>}</td>
-                <td><StatusBadge status={sample.status} /></td>
+                <td>
+                  {sample.sampleName ?? (
+                    <span style="color: var(--muted);">—</span>
+                  )}
+                </td>
+                <td>
+                  <StatusBadge status={sample.status} />
+                </td>
                 <td style="font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; color: var(--muted);">
                   {new Date(sample.createdAt).toLocaleDateString("zh-CN")}
                 </td>
                 <td>
-                  <a href={`/samples/${sample.id}`} class="sams-btn sams-btn-ghost" style="padding: 0.25rem 0.625rem; font-size: 0.78rem;">
+                  <a
+                    href={`/samples/${sample.id}`}
+                    class="sams-btn sams-btn-ghost"
+                    style="padding: 0.25rem 0.625rem; font-size: 0.78rem;"
+                  >
                     详情
                   </a>
                 </td>
@@ -128,7 +214,17 @@ export default define.page<typeof handler>(({ data }) => {
               <tr>
                 <td colSpan={6}>
                   <div class="sams-empty">
-                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="opacity: 0.3;">
+                    <svg
+                      width="40"
+                      height="40"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      style="opacity: 0.3;"
+                    >
                       <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
                       <polyline points="14 2 14 8 20 8" />
                     </svg>
@@ -141,7 +237,11 @@ export default define.page<typeof handler>(({ data }) => {
         </table>
       </div>
 
-      <Pagination page={data.page} totalPages={data.totalPages} baseUrl="/samples" />
+      <Pagination
+        page={data.page}
+        totalPages={data.totalPages}
+        baseUrl="/samples"
+      />
     </div>
   );
 });

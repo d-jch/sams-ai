@@ -1,13 +1,17 @@
 import { page } from "fresh";
 import { define } from "../../utils.ts";
-import { queryOne, execute } from "../../lib/db/query.ts";
+import { execute, queryOne } from "../../lib/db/query.ts";
 
 export const handler = define.handlers({
   async GET(ctx) {
     const user = ctx.state.user!;
     const customer = await queryOne<{
-      id: string; name: string; contact_name: string | null;
-      contact_email: string | null; contact_phone: string | null; notes: string | null;
+      id: string;
+      name: string;
+      contact_name: string | null;
+      contact_email: string | null;
+      contact_phone: string | null;
+      notes: string | null;
     }>`
       SELECT id, name, contact_name, contact_email, contact_phone, notes
       FROM customers WHERE user_id = ${user.id} AND deleted_at IS NULL
@@ -24,10 +28,23 @@ export const handler = define.handlers({
     const notes = form.get("notes")?.toString().trim() || null;
 
     if (!displayName || !companyName) {
-      const customer = await queryOne<{ id: string; name: string; contact_name: string | null; contact_email: string | null; contact_phone: string | null; notes: string | null }>`
+      const customer = await queryOne<
+        {
+          id: string;
+          name: string;
+          contact_name: string | null;
+          contact_email: string | null;
+          contact_phone: string | null;
+          notes: string | null;
+        }
+      >`
         SELECT id, name, contact_name, contact_email, contact_phone, notes FROM customers WHERE user_id = ${user.id} AND deleted_at IS NULL
       `;
-      return page({ customer, success: false, error: "姓名和单位名称为必填项" });
+      return page({
+        customer,
+        success: false,
+        error: "姓名和单位名称为必填项",
+      });
     }
 
     await execute`
@@ -39,7 +56,16 @@ export const handler = define.handlers({
       WHERE user_id = ${user.id}
     `;
 
-    const customer = await queryOne<{ id: string; name: string; contact_name: string | null; contact_email: string | null; contact_phone: string | null; notes: string | null }>`
+    const customer = await queryOne<
+      {
+        id: string;
+        name: string;
+        contact_name: string | null;
+        contact_email: string | null;
+        contact_phone: string | null;
+        notes: string | null;
+      }
+    >`
       SELECT id, name, contact_name, contact_email, contact_phone, notes FROM customers WHERE user_id = ${user.id} AND deleted_at IS NULL
     `;
     return page({ customer, success: true, error: null });
@@ -48,60 +74,155 @@ export const handler = define.handlers({
 
 export default define.page<typeof handler>(({ data }) => {
   const { customer, success, error } = data as {
-    customer: { id: string; name: string; contact_name: string | null; contact_email: string | null; contact_phone: string | null; notes: string | null } | null;
-    success: boolean; error: string | null;
+    customer: {
+      id: string;
+      name: string;
+      contact_name: string | null;
+      contact_email: string | null;
+      contact_phone: string | null;
+      notes: string | null;
+    } | null;
+    success: boolean;
+    error: string | null;
   };
 
   return (
     <div>
       <div class="sams-page-header">
         <div>
-          <div class="sams-eyebrow">profile</div>
+          <div class="sams-eyebrow">profile settings</div>
           <h1 class="sams-page-title-gradient">个人信息</h1>
-          <p class="sams-page-subtitle">更新您的联系方式和单位信息</p>
+          <p class="sams-page-subtitle">管理您的联系方式和单位信息</p>
         </div>
       </div>
 
       {success && (
-        <div class="sams-alert sams-alert-success" style="margin-bottom: 1rem;">
+        <div
+          class="sams-alert sams-alert-success"
+          style="margin-bottom: 1.25rem;"
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
           <span>信息已更新</span>
         </div>
       )}
       {error && (
-        <div class="sams-alert sams-alert-error" style="margin-bottom: 1rem;">
+        <div
+          class="sams-alert sams-alert-error"
+          style="margin-bottom: 1.25rem;"
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <circle cx="12" cy="12" r="10" />
+            <line x1="15" y1="9" x2="9" y2="15" />
+            <line x1="9" y1="9" x2="15" y2="15" />
+          </svg>
           <span>{error}</span>
         </div>
       )}
 
-      <form method="POST" style="max-width: 36rem;">
-        <div class="sams-card">
-          <div class="sams-card-body" style="display: flex; flex-direction: column; gap: 1rem;">
-            <div class="sams-field">
-              <label class="sams-label">您的姓名 *</label>
-              <input name="displayName" required class="sams-input" value={customer?.contact_name ?? ""} />
-            </div>
-            <div class="sams-field">
-              <label class="sams-label">所在单位 / 公司 *</label>
-              <input name="companyName" required class="sams-input" value={customer?.name ?? ""} />
+      <form method="POST" style="max-width: 40rem;">
+        <div class="sams-form-card">
+          <div class="sams-form-header">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+              <circle cx="12" cy="7" r="4" />
+            </svg>
+            <span>基本信息</span>
+          </div>
+          <div class="sams-form-body">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+              <div class="sams-field">
+                <label class="sams-label">您的姓名 *</label>
+                <input
+                  name="displayName"
+                  required
+                  class="sams-input"
+                  placeholder="真实姓名"
+                  value={customer?.contact_name ?? ""}
+                />
+              </div>
+              <div class="sams-field">
+                <label class="sams-label">所在单位 / 公司 *</label>
+                <input
+                  name="companyName"
+                  required
+                  class="sams-input"
+                  placeholder="单位或公司全称"
+                  value={customer?.name ?? ""}
+                />
+              </div>
             </div>
             <div class="sams-field">
               <label class="sams-label">联系电话</label>
-              <input name="contactPhone" type="tel" class="sams-input" value={customer?.contact_phone ?? ""} />
+              <input
+                name="contactPhone"
+                type="tel"
+                class="sams-input"
+                placeholder="选填"
+                value={customer?.contact_phone ?? ""}
+              />
             </div>
             <div class="sams-field">
               <label class="sams-label">备注</label>
-              <textarea name="notes" rows={3} class="sams-textarea">{customer?.notes ?? ""}</textarea>
-            </div>
-            <div class="sams-divider" />
-            <div>
-              <button type="submit" class="sams-btn sams-btn-primary">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
-                保存更改
-              </button>
+              <textarea
+                name="notes"
+                rows={3}
+                class="sams-textarea"
+                placeholder="其他需要备注的信息"
+              >
+                {customer?.notes ?? ""}
+              </textarea>
             </div>
           </div>
+        </div>
+
+        <div style="display: flex; gap: 0.75rem; align-items: center;">
+          <button type="submit" class="sams-btn sams-btn-primary">
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+            保存更改
+          </button>
+          <span style="font-size: 0.75rem; color: var(--muted);">
+            * 为必填项
+          </span>
         </div>
       </form>
     </div>

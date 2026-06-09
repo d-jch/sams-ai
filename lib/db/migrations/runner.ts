@@ -1,9 +1,10 @@
 import { pool } from "../pool.ts";
 import { join } from "@std/path";
-import { exists } from "@std/fs";
+import { exists as _exists } from "@std/fs";
 
 const MIGRATIONS_DIR = new URL(".", import.meta.url).pathname;
 
+// deno-lint-ignore no-explicit-any
 async function ensureMigrationsTable(client: any) {
   await client.queryObject(`
     CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -14,11 +15,13 @@ async function ensureMigrationsTable(client: any) {
   `);
 }
 
+// deno-lint-ignore no-explicit-any
 async function getAppliedVersions(client: any): Promise<Set<number>> {
-  const result = await client.queryObject<{ version: number }>(
+  // deno-lint-ignore no-explicit-any
+  const result = await (client as any).queryObject(
     "SELECT version FROM schema_migrations ORDER BY version",
   );
-  return new Set(result.rows.map((r) => r.version));
+  return new Set(result.rows.map((r: { version: number }) => r.version));
 }
 
 async function getMigrationFiles(): Promise<

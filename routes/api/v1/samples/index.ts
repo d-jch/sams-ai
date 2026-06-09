@@ -1,11 +1,13 @@
 import { define } from "../../../../utils.ts";
-import { listSamples, createSample } from "../../../../lib/domain/sample.ts";
+import { createSample, listSamples } from "../../../../lib/domain/sample.ts";
 import { hasPermission } from "../../../../lib/auth/rbac.ts";
 
-export const handlers = define.handlers({
+export const handler = define.handlers({
   async GET(ctx) {
     if (!hasPermission(ctx.state.user!.permissions, "sample:read")) {
-      return Response.json({ error: { code: "FORBIDDEN", message: "Missing permission" } }, { status: 403 });
+      return Response.json({
+        error: { code: "FORBIDDEN", message: "Missing permission" },
+      }, { status: 403 });
     }
 
     const url = ctx.url;
@@ -20,12 +22,22 @@ export const handlers = define.handlers({
       order: (url.searchParams.get("order") as "asc" | "desc") ?? undefined,
     });
 
-    return Response.json({ data: result.items, pagination: { page: result.page, limit: result.limit, total: result.total, totalPages: result.totalPages } });
+    return Response.json({
+      data: result.items,
+      pagination: {
+        page: result.page,
+        limit: result.limit,
+        total: result.total,
+        totalPages: result.totalPages,
+      },
+    });
   },
 
   async POST(ctx) {
     if (!hasPermission(ctx.state.user!.permissions, "sample:create")) {
-      return Response.json({ error: { code: "FORBIDDEN", message: "Missing permission" } }, { status: 403 });
+      return Response.json({
+        error: { code: "FORBIDDEN", message: "Missing permission" },
+      }, { status: 403 });
     }
 
     const body = await ctx.req.json();

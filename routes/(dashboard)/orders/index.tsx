@@ -11,7 +11,12 @@ export const handler = define.handlers({
     const q = url.searchParams.get("q") ?? "";
     const status = url.searchParams.get("status") ?? "";
 
-    const result = await listOrders({ page: p, limit: 20, q: q || undefined, status: status || undefined });
+    const result = await listOrders({
+      page: p,
+      limit: 20,
+      q: q || undefined,
+      status: status || undefined,
+    });
 
     return page({ ...result, q, status });
   },
@@ -28,7 +33,16 @@ export default define.page<typeof handler>(({ data }) => {
           <p class="sams-page-subtitle">管理测序服务订单</p>
         </div>
         <a href="/orders/new" class="sams-btn sams-btn-primary">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
             <line x1="12" y1="5" x2="12" y2="19" />
             <line x1="5" y1="12" x2="19" y2="12" />
           </svg>
@@ -39,10 +53,20 @@ export default define.page<typeof handler>(({ data }) => {
       {/* Search & Filter */}
       <div class="sams-card" style="margin-bottom: 1rem;">
         <div class="sams-card-body" style="padding: 1rem 1.5rem;">
-          <form method="GET" style="display: flex; gap: 0.75rem; align-items: center;">
+          <form
+            method="GET"
+            style="display: flex; gap: 0.75rem; align-items: center;"
+          >
             <div style="flex: 1; position: relative;">
               <svg
-                width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
                 style="position: absolute; left: 0.75rem; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none;"
               >
                 <circle cx="11" cy="11" r="8" />
@@ -56,15 +80,39 @@ export default define.page<typeof handler>(({ data }) => {
                 style="padding-left: 2.25rem;"
               />
             </div>
-            <select name="status" class="sams-select" style="width: auto; min-width: 140px;">
+            <select
+              name="status"
+              class="sams-select"
+              style="width: auto; min-width: 140px;"
+            >
               <option value="">全部状态</option>
-              <option value="draft" selected={data.status === "draft"}>草稿</option>
-              <option value="confirmed" selected={data.status === "confirmed"}>已确认</option>
-              <option value="in_progress" selected={data.status === "in_progress"}>进行中</option>
-              <option value="completed" selected={data.status === "completed"}>已完成</option>
+              <option value="draft" selected={data.status === "draft"}>
+                草稿
+              </option>
+              <option value="confirmed" selected={data.status === "confirmed"}>
+                已确认
+              </option>
+              <option
+                value="in_progress"
+                selected={data.status === "in_progress"}
+              >
+                进行中
+              </option>
+              <option value="completed" selected={data.status === "completed"}>
+                已完成
+              </option>
             </select>
             <button type="submit" class="sams-btn sams-btn-secondary">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
                 <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
               </svg>
               筛选
@@ -91,19 +139,33 @@ export default define.page<typeof handler>(({ data }) => {
             {data.items.map((o) => (
               <tr key={o.id}>
                 <td>
-                  <a href={`/orders/${o.id}`} class="sams-link" style="font-weight: 500; font-family: 'JetBrains Mono', monospace; font-size: 0.82rem;">
+                  <a
+                    href={`/orders/${o.id}`}
+                    class="sams-link"
+                    style="font-weight: 500; font-family: 'JetBrains Mono', monospace; font-size: 0.82rem;"
+                  >
                     {o.orderCode}
                   </a>
                 </td>
                 <td>{o.customerId}</td>
-                <td><StatusBadge status={o.status} /></td>
-                <td style="font-size: 0.82rem; color: var(--muted);">{o.priority}</td>
-                <td style="font-size: 0.82rem; color: var(--muted);">{o.dueDate ?? "—"}</td>
+                <td>
+                  <StatusBadge status={o.status} />
+                </td>
+                <td style="font-size: 0.82rem; color: var(--muted);">
+                  {o.priority}
+                </td>
+                <td style="font-size: 0.82rem; color: var(--muted);">
+                  {o.dueDate ?? "—"}
+                </td>
                 <td style="font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; color: var(--muted);">
                   {new Date(o.createdAt).toLocaleDateString("zh-CN")}
                 </td>
                 <td>
-                  <a href={`/orders/${o.id}`} class="sams-btn sams-btn-ghost" style="padding: 0.25rem 0.625rem; font-size: 0.78rem;">
+                  <a
+                    href={`/orders/${o.id}`}
+                    class="sams-btn sams-btn-ghost"
+                    style="padding: 0.25rem 0.625rem; font-size: 0.78rem;"
+                  >
                     详情
                   </a>
                 </td>
@@ -113,7 +175,17 @@ export default define.page<typeof handler>(({ data }) => {
               <tr>
                 <td colSpan={7}>
                   <div class="sams-empty">
-                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="opacity: 0.3;">
+                    <svg
+                      width="40"
+                      height="40"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      style="opacity: 0.3;"
+                    >
                       <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
                       <line x1="3" y1="6" x2="21" y2="6" />
                       <path d="M16 10a4 4 0 0 1-8 0" />
@@ -127,7 +199,11 @@ export default define.page<typeof handler>(({ data }) => {
         </table>
       </div>
 
-      <Pagination page={data.page} totalPages={data.totalPages} baseUrl="/orders" />
+      <Pagination
+        page={data.page}
+        totalPages={data.totalPages}
+        baseUrl="/orders"
+      />
     </div>
   );
 });

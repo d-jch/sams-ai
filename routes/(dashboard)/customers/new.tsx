@@ -3,7 +3,7 @@ import { define } from "../../../utils.ts";
 import { createCustomer } from "../../../lib/domain/customer.ts";
 
 export const handler = define.handlers({
-  GET(ctx) {
+  GET(_ctx) {
     return page({ error: null });
   },
 
@@ -38,7 +38,17 @@ export default define.page<typeof handler>(({ data }) => {
 
       {data.error && (
         <div class="sams-alert sams-alert-error" style="margin-bottom: 1rem;">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            style="flex-shrink: 0;"
+          >
             <circle cx="12" cy="12" r="10" />
             <line x1="15" y1="9" x2="9" y2="15" />
             <line x1="9" y1="9" x2="15" y2="15" />
@@ -49,7 +59,10 @@ export default define.page<typeof handler>(({ data }) => {
 
       <form method="POST" style="max-width: 40rem;">
         <div class="sams-card">
-          <div class="sams-card-body" style="display: flex; flex-direction: column; gap: 1rem;">
+          <div
+            class="sams-card-body"
+            style="display: flex; flex-direction: column; gap: 1rem;"
+          >
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
               <div class="sams-field">
                 <label class="sams-label">客户名称 *</label>
@@ -91,7 +104,16 @@ export default define.page<typeof handler>(({ data }) => {
 
             <div style="display: flex; gap: 0.75rem;">
               <button type="submit" class="sams-btn sams-btn-primary">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
                   <polyline points="20 6 9 17 4 12" />
                 </svg>
                 创建客户

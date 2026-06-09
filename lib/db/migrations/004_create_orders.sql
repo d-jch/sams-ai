@@ -3,7 +3,7 @@ CREATE TABLE orders (
     order_code      VARCHAR(32) NOT NULL UNIQUE,
     customer_id     UUID NOT NULL REFERENCES customers(id),
     status          VARCHAR(32) NOT NULL DEFAULT 'draft',
-    order_date      DATE NOT NULL DEFAULT CURRENT_DATE,
+    order_date      DATE,
     due_date        DATE,
     completed_date  DATE,
     quote_amount    NUMERIC(12,2),
