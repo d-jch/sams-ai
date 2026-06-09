@@ -1,0 +1,20 @@
+services:
+  postgres-test:
+    image: postgres:18
+    container_name: sams-ai-postgres-test
+    environment:
+      POSTGRES_DB: sams_test
+      POSTGRES_USER: sams_test
+      POSTGRES_PASSWORD: sams_test
+    ports:
+      - "55432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sams_test -d sams_test"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+    volumes:
+      - sams_ai_postgres_test_data:/var/lib/postgresql
+
+volumes:
+  sams_ai_postgres_test_data:

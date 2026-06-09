@@ -1,8 +1,8 @@
 import { pool } from "../pool.ts";
-import { join } from "@std/path";
+import { fromFileUrl, join } from "@std/path";
 import { exists as _exists } from "@std/fs";
 
-const MIGRATIONS_DIR = new URL(".", import.meta.url).pathname;
+const MIGRATIONS_DIR = fromFileUrl(new URL(".", import.meta.url));
 
 // deno-lint-ignore no-explicit-any
 async function ensureMigrationsTable(client: any) {
