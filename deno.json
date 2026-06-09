@@ -10,8 +10,9 @@
     "seed": "deno run -A ./lib/db/seed.ts",
     "test": "deno test -A",
     "test:integration": "deno test -A tests/integration",
-    "e2e": "deno run -A --node-modules-dir=auto npm:@playwright/test/cli test",
-    "e2e:install": "deno run -A --node-modules-dir=auto npm:@playwright/test/cli install chromium"
+    "e2e": "node node_modules/@playwright/test/cli.js test",
+    "e2e:list": "node node_modules/@playwright/test/cli.js test --list",
+    "e2e:install": "node node_modules/@playwright/test/cli.js install chromium ffmpeg"
   },
   "lint": {
     "rules": {

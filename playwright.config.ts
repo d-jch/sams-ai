@@ -1,8 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const env = {
-  BASE_URL: Deno.env.get("BASE_URL"),
-  CI: Deno.env.get("CI"),
+  BASE_URL: process.env.BASE_URL,
+  CI: process.env.CI,
 };
 
 export default defineConfig({

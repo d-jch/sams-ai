@@ -7,8 +7,8 @@ test.describe("Logout", () => {
     const loginPage = new LoginPage(page);
     await loginPage.goto();
     await loginPage.login(
-      Deno.env.get("TEST_ADMIN_USER") ?? "admin",
-      Deno.env.get("TEST_ADMIN_PASS") ?? "Admin123!",
+      process.env.TEST_ADMIN_USER ?? "admin",
+      process.env.TEST_ADMIN_PASS ?? "Admin123!",
     );
     await page.waitForURL(/\/(samples|portal)/);
   });
