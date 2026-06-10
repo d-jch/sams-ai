@@ -4,23 +4,27 @@ import { RegisterPage } from "../../pages/RegisterPage.ts";
 
 test.describe("Portal Sanger order", () => {
   test("customer can manage draft and submitted Sanger orders before sample receipt", async ({ page }) => {
-    const username = `portal_${Date.now()}`;
+    const email = `portal_${Date.now()}@test.example.com`;
     const password = "Secure123!";
     const registerPage = new RegisterPage(page);
 
     await registerPage.goto();
-    await registerPage.usernameInput.fill(username);
-    await registerPage.emailInput.fill(`${username}@test.example.com`);
+    await registerPage.emailInput.fill(email);
     await registerPage.passwordInput.fill(password);
     await registerPage.passwordConfirmInput.fill(password);
     await registerPage.displayNameInput.fill("Test User");
     await registerPage.companyNameInput.fill("Test Company");
+    await registerPage.contactPhoneInput.fill("13800138000");
     await registerPage.submitButton.click();
     await page.waitForURL(/\/login/);
 
     const loginPage = new LoginPage(page);
-    await loginPage.login(username, password);
+    await loginPage.login(email, password);
     await page.waitForURL(/\/portal/);
+
+    await page.goto("/customers");
+    await page.waitForURL(/\/portal/);
+    await expect(page.getByText("客户管理")).toHaveCount(0);
 
     await page.goto("/portal/my-orders/new");
     await page.waitForLoadState("networkidle");

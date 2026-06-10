@@ -14,7 +14,10 @@ async function seed() {
         ('analyst', '生信分析师', '["sample:read","order:read","workflow:read","report:read"]'),
         ('viewer', '只读用户', '["sample:read","order:read","customer:read","report:read"]'),
         ('customer', '客户', '["portal:read","sample:own","order:own"]')
-      ON CONFLICT (name) DO NOTHING;
+      ON CONFLICT (name) DO UPDATE SET
+        description = EXCLUDED.description,
+        permissions = EXCLUDED.permissions,
+        updated_at = now();
     `);
 
     // Seed default admin user — password from env or generated

@@ -1,6 +1,7 @@
 import { define } from "../utils.ts";
 import { getSession } from "../lib/auth/session.ts";
 import { getSessionCookieName } from "../lib/auth/middleware.ts";
+import { getAuthenticatedHome } from "../lib/auth/access.ts";
 
 function getSessionId(req: Request): string | undefined {
   const header = req.headers.get("cookie") ?? "";
@@ -20,12 +21,8 @@ export const handler = define.handlers({
     if (sessionId) {
       const session = await getSession(sessionId);
       if (session) {
-        const perms = session.user.permissions;
-        const dest =
-          perms.includes("portal:read") && !perms.includes("sample:read")
-            ? "/portal"
-            : "/samples";
-        return ctx.redirect(dest);
+        const destination = getAuthenticatedHome(session.user.permissions);
+        return ctx.redirect(destination ?? "/logout");
       }
     }
     return ctx.redirect("/login");

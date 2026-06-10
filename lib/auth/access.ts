@@ -1,0 +1,36 @@
+import { hasPermission } from "./rbac.ts";
+
+export const dashboardDestinations = [
+  { prefix: "/samples", permission: "sample:read" },
+  { prefix: "/orders", permission: "order:read" },
+  { prefix: "/customers", permission: "customer:read" },
+  { prefix: "/equipment", permission: "equipment:read" },
+  { prefix: "/reagents", permission: "reagent:read" },
+  { prefix: "/reports", permission: "report:read" },
+  { prefix: "/admin/users", permission: "user:read" },
+] as const;
+
+export function getAuthenticatedHome(
+  permissions: string[],
+): string | null {
+  if (hasPermission(permissions, "portal:read")) {
+    return "/portal";
+  }
+
+  const destination = dashboardDestinations.find(({ permission }) =>
+    hasPermission(permissions, permission)
+  );
+  return destination?.prefix ?? null;
+}
+
+export function canAccessDashboardPath(
+  permissions: string[],
+  pathname: string,
+): boolean {
+  const destination = dashboardDestinations.find(({ prefix }) =>
+    pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
+  return destination
+    ? hasPermission(permissions, destination.permission)
+    : false;
+}

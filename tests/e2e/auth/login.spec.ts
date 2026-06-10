@@ -10,7 +10,7 @@ test.describe("Login", () => {
   });
 
   test("shows login form", async () => {
-    await expect(loginPage.usernameInput).toBeVisible();
+    await expect(loginPage.identifierInput).toBeVisible();
     await expect(loginPage.passwordInput).toBeVisible();
     await expect(loginPage.submitButton).toBeVisible();
   });
@@ -23,7 +23,7 @@ test.describe("Login", () => {
   test("shows error on wrong credentials", async () => {
     await loginPage.login("nonexistent", "wrongpassword");
     await expect(loginPage.errorAlert).toBeVisible();
-    await expect(loginPage.errorAlert).toContainText("用户名或密码错误");
+    await expect(loginPage.errorAlert).toContainText("邮箱、用户名或密码错误");
   });
 
   test("shows error when fields are empty", async ({ page }) => {

@@ -12,6 +12,7 @@ import {
   checkLoginRateLimit,
   clearLoginRateLimit,
 } from "../../lib/auth/ratelimit.ts";
+import { getAuthenticatedHome } from "../../lib/auth/access.ts";
 
 const IS_PRODUCTION = Deno.env.get("DENO_ENV") === "production";
 const SECURE_FLAG = IS_PRODUCTION ? "; Secure" : "";
@@ -19,25 +20,23 @@ const SECURE_FLAG = IS_PRODUCTION ? "; Secure" : "";
 export const handler = define.handlers({
   GET(ctx) {
     if (ctx.state.user) {
-      const dest = ctx.state.user.permissions.includes("portal:read")
-        ? "/portal"
-        : "/samples";
-      return ctx.redirect(dest);
+      const destination = getAuthenticatedHome(ctx.state.user.permissions);
+      return destination ? ctx.redirect(destination) : ctx.redirect("/logout");
     }
     return page({ error: null });
   },
 
   async POST(ctx) {
     const form = await ctx.req.formData();
-    const username = form.get("username")?.toString() ?? "";
+    const identifier = form.get("identifier")?.toString().trim() ?? "";
     const password = form.get("password")?.toString() ?? "";
 
-    if (!username || !password) {
-      return page({ error: "请输入用户名和密码" });
+    if (!identifier || !password) {
+      return page({ error: "请输入邮箱或用户名和密码" });
     }
 
     const ip = getClientIp(ctx.req);
-    const rateLimit = checkLoginRateLimit(ip, username);
+    const rateLimit = checkLoginRateLimit(ip, identifier);
     if (!rateLimit.allowed) {
       return page({
         error: `登录尝试过于频繁，请 ${rateLimit.retryAfterSeconds} 秒后再试`,
@@ -51,7 +50,9 @@ export const handler = define.handlers({
       is_active: boolean;
     }>`
       SELECT id, username, password_hash, is_active FROM users
-      WHERE username = ${username} AND deleted_at IS NULL
+      WHERE (
+        username = ${identifier} OR lower(email) = lower(${identifier})
+      ) AND deleted_at IS NULL
     `;
 
     if (
@@ -61,11 +62,11 @@ export const handler = define.handlers({
       await logAudit({
         action: "LOGIN_FAILED",
         entityType: "user",
-        entityId: username,
+        entityId: identifier,
         ipAddress: ip,
         userAgent: ctx.req.headers.get("user-agent") ?? undefined,
       });
-      return page({ error: "用户名或密码错误" });
+      return page({ error: "邮箱、用户名或密码错误" });
     }
 
     const session = await createSession(
@@ -74,7 +75,7 @@ export const handler = define.handlers({
       ctx.req.headers.get("user-agent") ?? undefined,
     );
 
-    clearLoginRateLimit(ip, username);
+    clearLoginRateLimit(ip, identifier);
 
     await logAudit({
       userId: user.id,
@@ -85,9 +86,12 @@ export const handler = define.handlers({
       userAgent: ctx.req.headers.get("user-agent") ?? undefined,
     });
 
-    const permissions = session.user.permissions;
-    const dest = permissions.includes("portal:read") ? "/portal" : "/samples";
-    const response = ctx.redirect(dest);
+    const destination = getAuthenticatedHome(session.user.permissions);
+    if (!destination) {
+      return page({ error: "账号尚未分配访问权限，请联系管理员" });
+    }
+
+    const response = ctx.redirect(destination);
     response.headers.set(
       "Set-Cookie",
       `${getSessionCookieName()}=${session.id}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${
@@ -145,14 +149,14 @@ export default define.page<typeof handler>(({ data }) => {
         {/* Form */}
         <form method="POST">
           <div class="sams-field">
-            <label for="username" class="sams-label">用户名</label>
+            <label for="identifier" class="sams-label">邮箱或用户名</label>
             <input
               type="text"
-              id="username"
-              name="username"
+              id="identifier"
+              name="identifier"
               required
               class="sams-input"
-              placeholder="请输入用户名"
+              placeholder="请输入邮箱或用户名"
             />
           </div>
           <div class="sams-field">

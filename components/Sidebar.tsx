@@ -1,4 +1,5 @@
 import type { User } from "../utils.ts";
+import { hasPermission } from "../lib/auth/rbac.ts";
 
 interface SidebarProps {
   user?: User;
@@ -9,6 +10,7 @@ const navItems = [
   {
     href: "/samples",
     label: "样本管理",
+    permission: "sample:read",
     icon: (
       <svg
         viewBox="0 0 24 24"
@@ -29,6 +31,7 @@ const navItems = [
   {
     href: "/orders",
     label: "订单管理",
+    permission: "order:read",
     icon: (
       <svg
         viewBox="0 0 24 24"
@@ -47,6 +50,7 @@ const navItems = [
   {
     href: "/customers",
     label: "客户管理",
+    permission: "customer:read",
     icon: (
       <svg
         viewBox="0 0 24 24"
@@ -66,6 +70,7 @@ const navItems = [
   {
     href: "/equipment",
     label: "设备管理",
+    permission: "equipment:read",
     icon: (
       <svg
         viewBox="0 0 24 24"
@@ -84,6 +89,7 @@ const navItems = [
   {
     href: "/reagents",
     label: "试剂管理",
+    permission: "reagent:read",
     icon: (
       <svg
         viewBox="0 0 24 24"
@@ -102,6 +108,7 @@ const navItems = [
   {
     href: "/reports",
     label: "报表统计",
+    permission: "report:read",
     icon: (
       <svg
         viewBox="0 0 24 24"
@@ -120,6 +127,7 @@ const navItems = [
   {
     href: "/admin/users",
     label: "用户管理",
+    permission: "user:read",
     icon: (
       <svg
         viewBox="0 0 24 24"
@@ -153,7 +161,9 @@ export function Sidebar({ user, currentPath }: SidebarProps) {
       {/* Navigation */}
       <nav style="flex: 1; padding: 0.5rem 0; overflow-y: auto;">
         <div class="sams-nav-section">模块</div>
-        {navItems.map((item) => {
+        {navItems.filter((item) =>
+          user && hasPermission(user.permissions, item.permission)
+        ).map((item) => {
           const isActive = currentPath?.startsWith(item.href) ?? false;
           return (
             <a

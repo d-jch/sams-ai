@@ -2,14 +2,14 @@ import { Locator, Page } from "@playwright/test";
 
 export class LoginPage {
   readonly page: Page;
-  readonly usernameInput: Locator;
+  readonly identifierInput: Locator;
   readonly passwordInput: Locator;
   readonly submitButton: Locator;
   readonly errorAlert: Locator;
 
   constructor(page: Page) {
     this.page = page;
-    this.usernameInput = page.locator('input[name="username"]');
+    this.identifierInput = page.locator('input[name="identifier"]');
     this.passwordInput = page.locator('input[name="password"]');
     this.submitButton = page.locator('button[type="submit"]');
     this.errorAlert = page.locator(".sams-alert-error");
@@ -20,8 +20,8 @@ export class LoginPage {
     await this.page.waitForLoadState("networkidle");
   }
 
-  async login(username: string, password: string) {
-    await this.usernameInput.fill(username);
+  async login(identifier: string, password: string) {
+    await this.identifierInput.fill(identifier);
     await this.passwordInput.fill(password);
     await Promise.all([
       this.page.waitForNavigation({ waitUntil: "load" }),

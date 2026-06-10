@@ -1,6 +1,7 @@
 import { getSessionCookieName } from "../../lib/auth/middleware.ts";
 import { getSession } from "../../lib/auth/session.ts";
 import { hasPermission } from "../../lib/auth/rbac.ts";
+import { canAccessDashboardPath } from "../../lib/auth/access.ts";
 import { define } from "../../utils.ts";
 
 const SESSION_COOKIE = getSessionCookieName();
@@ -40,12 +41,12 @@ export default define.middleware(async (ctx) => {
   ctx.state.session = session;
 
   const user = ctx.state.user;
-  // Customer role (portal:read but no sample:read) → redirect to portal
-  if (
-    hasPermission(user.permissions, "portal:read") &&
-    !hasPermission(user.permissions, "sample:read")
-  ) {
+  if (hasPermission(user.permissions, "portal:read")) {
     return ctx.redirect("/portal");
+  }
+
+  if (!canAccessDashboardPath(user.permissions, ctx.url.pathname)) {
+    return new Response("Forbidden", { status: 403 });
   }
 
   return ctx.next();
