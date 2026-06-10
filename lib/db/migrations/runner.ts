@@ -1,6 +1,8 @@
-import { pool } from "../pool.ts";
+import { checkDatabase, pool } from "../pool.ts";
 import { fromFileUrl, join } from "@std/path";
 import { exists as _exists } from "@std/fs";
+
+await checkDatabase();
 
 const MIGRATIONS_DIR = fromFileUrl(new URL(".", import.meta.url));
 

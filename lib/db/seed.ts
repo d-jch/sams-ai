@@ -1,5 +1,7 @@
-import { pool } from "./pool.ts";
+import { checkDatabase, pool } from "./pool.ts";
 import { hashPassword } from "../auth/password.ts";
+
+await checkDatabase();
 
 async function seed() {
   const client = await pool.connect();

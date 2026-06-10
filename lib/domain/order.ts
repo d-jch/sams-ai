@@ -3,6 +3,11 @@ import { withTransaction } from "../db/transaction.ts";
 import { paginatedResult, paginateParams } from "../pagination.ts";
 import { ConflictError, NotFoundError, ValidationError } from "../errors.ts";
 import { logAudit } from "../audit.ts";
+import {
+  filterActiveSangerReactions,
+  SANGER_SAMPLE_NAME_REGEX,
+  type SangerReactionInput,
+} from "../sanger_reactions.ts";
 import type {
   Order,
   OrderFilter,
@@ -12,18 +17,7 @@ import type {
   PaginatedResult,
 } from "./types.ts";
 
-type PortalSangerReactionInput = {
-  sampleName: string;
-  templateType: string;
-  resistance?: string;
-  vectorName?: string;
-  insertLengthBp?: number;
-  sampleNotes?: string;
-  sequencingRequirement: string;
-  primerType: string;
-  primerName: string;
-  primerSequence?: string;
-};
+type PortalSangerReactionInput = SangerReactionInput<number | undefined>;
 
 type PortalSangerOrderInput = {
   contactName?: string;
@@ -33,6 +27,176 @@ type PortalSangerOrderInput = {
   status?: "draft" | "submitted";
   reactions: PortalSangerReactionInput[];
 };
+
+function validatePortalSangerReactions(
+  reactions: PortalSangerReactionInput[],
+  strict: boolean,
+) {
+  if (!reactions.length) {
+    throw new ValidationError("At least one sequencing reaction is required");
+  }
+
+  for (const reaction of reactions) {
+    if (strict) {
+      if (!reaction.sampleName.trim()) {
+        throw new ValidationError("Sample name is required");
+      }
+      if (!reaction.templateType.trim()) {
+        throw new ValidationError("Sample type is required");
+      }
+      if (!reaction.sequencingRequirement.trim()) {
+        throw new ValidationError("Sequencing requirement is required");
+      }
+      if (!reaction.primerType.trim()) {
+        throw new ValidationError("Primer type is required");
+      }
+      if (!reaction.primerName.trim()) {
+        throw new ValidationError("Primer name is required");
+      }
+    }
+
+    if (
+      reaction.sampleName.trim() &&
+      !SANGER_SAMPLE_NAME_REGEX.test(reaction.sampleName.trim())
+    ) {
+      throw new ValidationError("Sample name format is invalid");
+    }
+  }
+}
+
+async function getPortalCustomer(userId: string) {
+  const customer = await queryOne<{
+    id: string;
+    contact_name: string | null;
+    contact_email: string | null;
+    contact_phone: string | null;
+  }>`
+    SELECT id, contact_name, contact_email, contact_phone
+    FROM customers WHERE user_id = ${userId} AND deleted_at IS NULL
+  `;
+  if (!customer) throw new ValidationError("Customer profile is required");
+  return customer;
+}
+
+async function getPortalSampleTypeId() {
+  const sampleType = await queryOne<{ id: number }>`
+    SELECT id FROM sample_types
+    WHERE name = 'dna'
+    UNION ALL
+    SELECT id FROM sample_types
+    WHERE NOT EXISTS (SELECT 1 FROM sample_types WHERE name = 'dna')
+    ORDER BY id
+    LIMIT 1
+  `;
+  if (!sampleType) throw new ValidationError("Sample type catalog is empty");
+  return sampleType.id;
+}
+
+async function replacePortalOrderChildren(
+  client: {
+    queryObject: <T>(
+      options: { text: string; args?: unknown[] },
+    ) => Promise<{ rows: T[] }>;
+  },
+  params: {
+    orderId: string;
+    customerId: string;
+    sampleTypeId: number;
+    notes: string | undefined;
+    reactions: PortalSangerReactionInput[];
+    sampleStatus: "draft" | "submitted";
+    userId: string;
+  },
+) {
+  const {
+    customerId,
+    notes,
+    orderId,
+    reactions,
+    sampleStatus,
+    sampleTypeId,
+    userId,
+  } = params;
+  const sequencingConfig = {
+    category: "first_generation",
+    serviceType: "sanger",
+    reactions,
+  };
+  const sampleNames = Array.from(
+    new Set(
+      reactions
+        .map((reaction) => reaction.sampleName.trim())
+        .filter((name) => name !== ""),
+    ),
+  );
+
+  await client.queryObject({
+    text: `DELETE FROM samples WHERE order_id = $1`,
+    args: [orderId],
+  });
+  await client.queryObject({
+    text: `DELETE FROM order_items WHERE order_id = $1`,
+    args: [orderId],
+  });
+  await client.queryObject({
+    text: `INSERT INTO order_items (
+        order_id, line_number, service_type, service_name,
+        description, quantity, sequencing_config, status
+      )
+      VALUES ($1, 1, 'sanger', 'Sanger 测序', $2, $3, $4::jsonb, 'pending')`,
+    args: [
+      orderId,
+      notes ?? null,
+      reactions.length,
+      JSON.stringify(sequencingConfig),
+    ],
+  });
+
+  for (const sampleName of sampleNames) {
+    const sampleCodeResult = await client.queryObject<{ code: string }>({
+      text:
+        `SELECT 'SAM-' || TO_CHAR(now(), 'YYYYMMDD') || '-' || LPAD(nextval('sample_code_seq')::text, 4, '0') AS code`,
+    });
+    const sampleCode = sampleCodeResult.rows[0]!.code;
+    const sampleReactions = reactions.filter((reaction) =>
+      reaction.sampleName.trim() === sampleName
+    );
+    const firstReaction = sampleReactions[0];
+
+    await client.queryObject({
+      text: `INSERT INTO samples (
+          sample_code, barcode, sample_type_id, sample_name, organism,
+          customer_id, collection_date, collection_site,
+          volume_ul, concentration_ng_ul, order_id, status,
+          created_by, updated_by, metadata
+        )
+        VALUES ($1, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $12, $13::jsonb)`,
+      args: [
+        sampleCode,
+        sampleTypeId,
+        sampleName,
+        null,
+        customerId,
+        null,
+        null,
+        null,
+        null,
+        orderId,
+        sampleStatus,
+        userId,
+        JSON.stringify({
+          sangerTemplateType: firstReaction?.templateType ?? "",
+          resistance: firstReaction?.resistance ?? "",
+          vectorName: firstReaction?.vectorName ?? "",
+          insertLengthBp: firstReaction?.insertLengthBp ?? null,
+          customerNotes: firstReaction?.sampleNotes ?? "",
+          reactions: sampleReactions,
+          portalSubmitted: true,
+        }),
+      ],
+    });
+  }
+}
 
 const VALID_ORDER_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   draft: ["submitted", "quoted", "confirmed", "cancelled"],
@@ -267,72 +431,16 @@ export async function createPortalSangerOrderWithSamples(
   input: PortalSangerOrderInput,
   userId: string,
 ): Promise<Order> {
-  if (!input.reactions.length) {
-    throw new ValidationError("At least one sequencing reaction is required");
-  }
-
-  for (const reaction of input.reactions) {
-    if (!reaction.sampleName.trim()) {
-      throw new ValidationError("Sample name is required");
-    }
-    if (!reaction.templateType.trim()) {
-      throw new ValidationError("Sample type is required");
-    }
-    if (!reaction.sequencingRequirement.trim()) {
-      throw new ValidationError("Sequencing requirement is required");
-    }
-    if (!reaction.primerType.trim()) {
-      throw new ValidationError("Primer type is required");
-    }
-    if (!reaction.primerName.trim()) {
-      throw new ValidationError("Primer name is required");
-    }
-  }
-
-  const customer = await queryOne<{
-    id: string;
-    contact_name: string | null;
-    contact_email: string | null;
-    contact_phone: string | null;
-  }>`
-    SELECT id, contact_name, contact_email, contact_phone
-    FROM customers WHERE user_id = ${userId} AND deleted_at IS NULL
-  `;
-  if (!customer) throw new ValidationError("Customer profile is required");
-
-  const sampleType = await queryOne<{ id: number }>`
-    SELECT id FROM sample_types
-    WHERE name = 'dna'
-    UNION ALL
-    SELECT id FROM sample_types
-    WHERE NOT EXISTS (SELECT 1 FROM sample_types WHERE name = 'dna')
-    ORDER BY id
-    LIMIT 1
-  `;
-  if (!sampleType) throw new ValidationError("Sample type catalog is empty");
+  const reactions = filterActiveSangerReactions(input.reactions);
+  const strict = input.status === "submitted";
+  validatePortalSangerReactions(reactions, strict);
+  const customer = await getPortalCustomer(userId);
+  const sampleTypeId = await getPortalSampleTypeId();
 
   const codeRow = await queryOne<{ code: string }>`
     SELECT 'ORD-' || TO_CHAR(now(), 'YYYYMMDD') || '-' || LPAD(nextval('order_code_seq')::text, 4, '0') as code
   `;
   const orderCode = codeRow!.code;
-
-  const sampleNames = Array.from(
-    new Set(input.reactions.map((reaction) => reaction.sampleName.trim())),
-  );
-
-  const sampleCodes = await Promise.all(
-    sampleNames.map(() =>
-      queryOne<{ code: string }>`
-        SELECT 'SAM-' || TO_CHAR(now(), 'YYYYMMDD') || '-' || LPAD(nextval('sample_code_seq')::text, 4, '0') as code
-      `
-    ),
-  );
-
-  const sequencingConfig = {
-    category: "first_generation",
-    serviceType: "sanger",
-    reactions: input.reactions,
-  };
   const orderStatus = input.status ?? "draft";
   const orderDate = orderStatus === "submitted"
     ? new Date().toISOString().slice(0, 10)
@@ -365,61 +473,15 @@ export async function createPortalSangerOrderWithSamples(
       ],
     });
     const order = orderResult.rows[0];
-
-    await client.queryObject({
-      text: `INSERT INTO order_items (
-          order_id, line_number, service_type, service_name,
-          description, quantity, sequencing_config, status
-        )
-        VALUES ($1, 1, 'sanger', 'Sanger 测序', $2, $3, $4::jsonb, 'pending')`,
-      args: [
-        order.id,
-        input.notes ?? null,
-        input.reactions.length,
-        JSON.stringify(sequencingConfig),
-      ],
+    await replacePortalOrderChildren(client, {
+      orderId: order.id,
+      customerId: customer.id,
+      sampleTypeId,
+      notes: input.notes,
+      reactions,
+      sampleStatus,
+      userId,
     });
-
-    for (let i = 0; i < sampleNames.length; i++) {
-      const sampleName = sampleNames[i];
-      const sampleCode = sampleCodes[i]!.code;
-      const reactions = input.reactions.filter((reaction) =>
-        reaction.sampleName.trim() === sampleName
-      );
-      const firstReaction = reactions[0];
-      await client.queryObject({
-        text: `INSERT INTO samples (
-            sample_code, barcode, sample_type_id, sample_name, organism,
-            customer_id, collection_date, collection_site,
-            volume_ul, concentration_ng_ul, order_id, status,
-            created_by, updated_by, metadata
-          )
-          VALUES ($1, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $12, $13::jsonb)`,
-        args: [
-          sampleCode,
-          sampleType.id,
-          sampleName,
-          null,
-          customer.id,
-          null,
-          null,
-          null,
-          null,
-          order.id,
-          sampleStatus,
-          userId,
-          JSON.stringify({
-            sangerTemplateType: firstReaction?.templateType ?? "",
-            resistance: firstReaction?.resistance ?? "",
-            vectorName: firstReaction?.vectorName ?? "",
-            insertLengthBp: firstReaction?.insertLengthBp ?? null,
-            customerNotes: firstReaction?.sampleNotes ?? "",
-            reactions,
-            portalSubmitted: true,
-          }),
-        ],
-      });
-    }
 
     return order;
   });
@@ -439,6 +501,25 @@ export async function submitPortalOrder(
       args: [orderId, customerId],
     });
     if (!orderResult.rows[0]) return false;
+
+    const itemResult = await client.queryObject<{ sequencing_config: unknown }>(
+      {
+        text: `SELECT sequencing_config
+         FROM order_items
+         WHERE order_id = $1 AND service_type = 'sanger'
+         ORDER BY line_number
+         LIMIT 1`,
+        args: [orderId],
+      },
+    );
+    const sequencingConfig = itemResult.rows[0]?.sequencing_config as
+      | { reactions?: PortalSangerReactionInput[] }
+      | null
+      | undefined;
+    validatePortalSangerReactions(
+      filterActiveSangerReactions(sequencingConfig?.reactions ?? []),
+      true,
+    );
 
     await client.queryObject({
       text:
@@ -524,6 +605,77 @@ export async function deletePortalDraftOrder(
     });
     return true;
   });
+}
+
+/**
+ * Update an existing draft order by deleting and recreating it.
+ * Returns the new order (reuses the same order ID is not required,
+ * a fresh one is generated).
+ */
+export async function updatePortalDraftOrder(
+  orderId: string,
+  input: PortalSangerOrderInput,
+  userId: string,
+): Promise<Order> {
+  const reactions = filterActiveSangerReactions(input.reactions);
+  const strict = input.status === "submitted";
+  validatePortalSangerReactions(reactions, strict);
+  const customer = await getPortalCustomer(userId);
+  const sampleTypeId = await getPortalSampleTypeId();
+  const orderStatus = input.status ?? "draft";
+  const orderDate = orderStatus === "submitted"
+    ? new Date().toISOString().slice(0, 10)
+    : null;
+  const sampleStatus = orderStatus === "submitted" ? "submitted" : "draft";
+
+  const row = await withTransaction(async (client) => {
+    const existingOrder = await client.queryObject<{ id: string }>({
+      text: `SELECT id
+         FROM orders
+         WHERE id = $1 AND customer_id = $2 AND status = 'draft' AND deleted_at IS NULL`,
+      args: [orderId, customer.id],
+    });
+    if (!existingOrder.rows[0]) {
+      throw new NotFoundError("Draft order", orderId);
+    }
+
+    const updatedOrder = await client.queryObject<Record<string, unknown>>({
+      text: `UPDATE orders
+        SET status = $2,
+            order_date = $3,
+            contact_name = $4,
+            contact_email = $5,
+            contact_phone = $6,
+            notes = $7,
+            updated_by = $8,
+            updated_at = now()
+        WHERE id = $1
+        RETURNING *`,
+      args: [
+        orderId,
+        orderStatus,
+        orderDate,
+        input.contactName ?? customer.contact_name,
+        input.contactEmail ?? customer.contact_email,
+        input.contactPhone ?? customer.contact_phone,
+        input.notes ?? null,
+        userId,
+      ],
+    });
+    const order = updatedOrder.rows[0];
+    await replacePortalOrderChildren(client, {
+      orderId,
+      customerId: customer.id,
+      sampleTypeId,
+      notes: input.notes,
+      reactions,
+      sampleStatus,
+      userId,
+    });
+    return order;
+  });
+
+  return rowToOrder(row);
 }
 
 export async function transitionOrderStatus(

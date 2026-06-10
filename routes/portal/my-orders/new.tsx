@@ -1,7 +1,15 @@
 import { page } from "fresh";
 import { define } from "../../../utils.ts";
 import { queryOne } from "../../../lib/db/query.ts";
-import { createPortalSangerOrderWithSamples } from "../../../lib/domain/order.ts";
+import {
+  createPortalSangerOrderWithSamples,
+  updatePortalDraftOrder,
+} from "../../../lib/domain/order.ts";
+import {
+  filterActiveSangerReactions,
+  SANGER_SAMPLE_NAME_REGEX,
+  type SangerReactionInput,
+} from "../../../lib/sanger_reactions.ts";
 import SangerReactionTable from "../../../islands/SangerReactionTable.tsx";
 
 function parseOptionalNumber(value: string) {
@@ -10,18 +18,98 @@ function parseOptionalNumber(value: string) {
   return Number.isFinite(parsed) ? parsed : undefined;
 }
 
-const sampleNamePattern = /^[A-Za-z0-9._-]{1,64}$/;
+type ReactionInput = SangerReactionInput<number | undefined>;
+
+function parseReactions(form: FormData): ReactionInput[] {
+  const count = parseInt(form.get("reaction_count")?.toString() ?? "0");
+  return filterActiveSangerReactions(Array.from({ length: count }, (_, i) => ({
+    sampleName: form.get(`reaction_sample_name_${i}`)?.toString().trim() ?? "",
+    templateType: form.get(`reaction_template_type_${i}`)?.toString().trim() ??
+      "",
+    resistance: form.get(`reaction_resistance_${i}`)?.toString().trim() ||
+      undefined,
+    vectorName: form.get(`reaction_vector_name_${i}`)?.toString().trim() ||
+      undefined,
+    insertLengthBp: parseOptionalNumber(
+      form.get(`reaction_insert_length_bp_${i}`)?.toString().trim() ?? "",
+    ),
+    sampleNotes: form.get(`reaction_sample_notes_${i}`)?.toString().trim() ||
+      undefined,
+    sequencingRequirement:
+      form.get(`reaction_sequencing_requirement_${i}`)?.toString().trim() ?? "",
+    primerType: form.get(`reaction_primer_type_${i}`)?.toString().trim() ?? "",
+    primerName: form.get(`reaction_primer_name_${i}`)?.toString().trim() ?? "",
+    primerSequence:
+      form.get(`reaction_primer_sequence_${i}`)?.toString().trim() || undefined,
+  })));
+}
+
+function validateReactions(
+  reactions: ReactionInput[],
+  strict: boolean,
+): string | null {
+  for (let i = 0; i < reactions.length; i++) {
+    const r = reactions[i];
+    const num = i + 1;
+    if (r.sampleName && !SANGER_SAMPLE_NAME_REGEX.test(r.sampleName)) {
+      return `第 ${num} 行：样品名称格式不正确，只能包含字母、数字、点、下划线和中划线`;
+    }
+    if (strict) {
+      if (!r.sampleName) return `第 ${num} 行：样品名称不能为空`;
+      if (!r.templateType) return `第 ${num} 行：请选择样品类型`;
+      if (!r.sequencingRequirement) return `第 ${num} 行：请选择测序要求`;
+      if (!r.primerType) return `第 ${num} 行：请选择引物类型`;
+      if (!r.primerName) return `第 ${num} 行：引物名称不能为空`;
+    }
+  }
+  return null;
+}
 
 export const handler = define.handlers({
   async GET(ctx) {
     const user = ctx.state.user!;
+    const orderId = ctx.url.searchParams.get("order_id")?.trim();
     const customer = await queryOne<{ id: string; name: string }>`
       SELECT id, name
       FROM customers WHERE user_id = ${user.id} AND deleted_at IS NULL
     `;
 
     if (!customer) return ctx.redirect("/portal/profile");
-    return page({ error: null, notes: "" });
+    if (!orderId) {
+      return page({
+        draftOrderId: "",
+        error: null,
+        initialReactions: null,
+        notes: "",
+      });
+    }
+
+    const draftOrder = await queryOne<{
+      id: string;
+      notes: string | null;
+      sequencing_config: {
+        reactions?: ReactionInput[];
+      } | null;
+    }>`
+      SELECT o.id, o.notes, oi.sequencing_config
+      FROM orders o
+      LEFT JOIN order_items oi
+        ON oi.order_id = o.id AND oi.service_type = 'sanger'
+      WHERE o.id = ${orderId}
+        AND o.customer_id = ${customer.id}
+        AND o.status = 'draft'
+        AND o.deleted_at IS NULL
+      ORDER BY oi.line_number
+      LIMIT 1
+    `;
+    if (!draftOrder) return ctx.redirect("/portal/my-orders");
+
+    return page({
+      draftOrderId: draftOrder.id,
+      error: null,
+      initialReactions: draftOrder.sequencing_config?.reactions ?? null,
+      notes: draftOrder.notes ?? "",
+    });
   },
 
   async POST(ctx) {
@@ -30,68 +118,61 @@ export const handler = define.handlers({
     const intent = form.get("intent")?.toString() === "submit"
       ? "submitted"
       : "draft";
+    const isAjax = ctx.req.headers.get("Accept") === "application/json";
     const notes = form.get("notes")?.toString().trim() ?? "";
-    const reactionCount = parseInt(
-      form.get("reaction_count")?.toString() ?? "0",
-    );
-
-    const reactions = Array.from({ length: reactionCount }, (_, i) => ({
-      sampleName: form.get(`reaction_sample_name_${i}`)?.toString().trim() ??
-        "",
-      templateType:
-        form.get(`reaction_template_type_${i}`)?.toString().trim() ?? "",
-      resistance: form.get(`reaction_resistance_${i}`)?.toString().trim() ||
-        undefined,
-      vectorName: form.get(`reaction_vector_name_${i}`)?.toString().trim() ||
-        undefined,
-      insertLengthBp: parseOptionalNumber(
-        form.get(`reaction_insert_length_bp_${i}`)?.toString().trim() ?? "",
-      ),
-      sampleNotes: form.get(`reaction_sample_notes_${i}`)?.toString().trim() ||
-        undefined,
-      sequencingRequirement:
-        form.get(`reaction_sequencing_requirement_${i}`)?.toString().trim() ??
-          "",
-      primerType: form.get(`reaction_primer_type_${i}`)?.toString().trim() ??
-        "",
-      primerName: form.get(`reaction_primer_name_${i}`)?.toString().trim() ??
-        "",
-      primerSequence:
-        form.get(`reaction_primer_sequence_${i}`)?.toString().trim() ||
-        undefined,
-    })).filter((reaction) => reaction.sampleName || reaction.primerName);
+    const draftOrderId = form.get("draft_order_id")?.toString().trim() || null;
+    const reactions = parseReactions(form);
 
     if (reactions.length === 0) {
-      return page({ error: "至少需要填写 1 条测序反应", notes });
+      const error = "至少需要填写 1 条测序反应";
+      if (isAjax) return Response.json({ error }, { status: 400 });
+      return page({
+        draftOrderId: draftOrderId ?? "",
+        error,
+        initialReactions: reactions,
+        notes,
+      });
     }
 
-    const invalidReactionIndex = reactions.findIndex((reaction) =>
-      !sampleNamePattern.test(reaction.sampleName)
-    );
-    if (invalidReactionIndex >= 0) {
+    const strict = intent === "submitted";
+    const validationError = validateReactions(reactions, strict);
+    if (validationError) {
+      if (isAjax) {
+        return Response.json({ error: validationError }, { status: 400 });
+      }
       return page({
-        error: `第 ${
-          invalidReactionIndex + 1
-        } 条反应的样本名称格式不正确，只能包含字母、数字、点、下划线和中划线`,
+        draftOrderId: draftOrderId ?? "",
+        error: validationError,
+        initialReactions: reactions,
         notes,
       });
     }
 
     try {
-      const order = await createPortalSangerOrderWithSamples({
-        notes: notes || undefined,
-        status: intent,
-        reactions,
-      }, user.id);
+      const input = { notes: notes || undefined, status: intent, reactions };
+      const order = draftOrderId
+        ? await updatePortalDraftOrder(draftOrderId, input, user.id)
+        : await createPortalSangerOrderWithSamples(input, user.id);
+
+      if (isAjax) {
+        return Response.json({ orderId: order.id });
+      }
       return ctx.redirect(`/portal/my-orders/${order.id}`);
     } catch (err) {
-      return page({ error: (err as Error).message, notes });
+      const error = (err as Error).message;
+      if (isAjax) return Response.json({ error }, { status: 500 });
+      return page({
+        draftOrderId: draftOrderId ?? "",
+        error,
+        initialReactions: reactions,
+        notes,
+      });
     }
   },
 });
 
 export default define.page<typeof handler>(({ data }) => {
-  const { error, notes } = data;
+  const { draftOrderId, error, initialReactions, notes } = data;
 
   return (
     <div>
@@ -109,6 +190,12 @@ export default define.page<typeof handler>(({ data }) => {
       )}
 
       <form method="POST">
+        <input
+          type="hidden"
+          name="draft_order_id"
+          id="draft_order_id"
+          value={draftOrderId}
+        />
         <div class="sams-form-card">
           <div class="sams-form-header">
             <span>测序服务</span>
@@ -140,15 +227,14 @@ export default define.page<typeof handler>(({ data }) => {
             <span>Sanger 测序反应</span>
           </div>
           <div class="sams-form-body">
-            <SangerReactionTable />
+            <SangerReactionTable initialRows={initialReactions ?? undefined} />
           </div>
         </div>
 
         <div style="display: flex; gap: 0.75rem; align-items: center; margin-top: 1rem;">
           <button
-            type="submit"
-            name="intent"
-            value="draft"
+            type="button"
+            id="save-draft-btn"
             class="sams-btn sams-btn-secondary"
           >
             保存草稿

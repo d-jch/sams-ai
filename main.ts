@@ -1,6 +1,7 @@
 import { App, csrf, HttpError, staticFiles } from "fresh";
 import { define, type State } from "./utils.ts";
 import { AppError } from "./lib/errors.ts";
+import { checkDatabase } from "./lib/db/pool.ts";
 
 export const app = new App<State>();
 
@@ -75,5 +76,8 @@ app.use(define.middleware(async (ctx) => {
     );
   }
 }));
+
+// Fail fast if the database is unreachable (e.g. docker start postgres-test)
+await checkDatabase();
 
 app.fsRoutes();

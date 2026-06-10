@@ -2,6 +2,7 @@ import { page } from "fresh";
 import { define } from "../../../utils.ts";
 import { query, queryOne } from "../../../lib/db/query.ts";
 import { StatusBadge } from "../../../components/StatusBadge.tsx";
+import { ValidationError } from "../../../lib/errors.ts";
 import {
   deletePortalDraftOrder,
   revokePortalOrder,
@@ -14,7 +15,8 @@ export const handler = define.handlers({
     const customer = await queryOne<{ id: string }>`
       SELECT id FROM customers WHERE user_id = ${user.id} AND deleted_at IS NULL
     `;
-    if (!customer) return page({ orders: [] });
+    const error = ctx.url.searchParams.get("error");
+    if (!customer) return page({ orders: [], error });
 
     const orders = await query<{
       id: string;
@@ -42,7 +44,7 @@ export const handler = define.handlers({
       GROUP BY o.id
       ORDER BY o.created_at DESC
     `;
-    return page({ orders });
+    return page({ orders, error });
   },
 
   async POST(ctx) {
@@ -63,7 +65,18 @@ export const handler = define.handlers({
     if (intent === "delete") {
       await deletePortalDraftOrder(orderId, customer.id);
     } else if (intent === "submit") {
-      await submitPortalOrder(orderId, customer.id, user.id);
+      try {
+        await submitPortalOrder(orderId, customer.id, user.id);
+      } catch (err) {
+        if (err instanceof ValidationError) {
+          return ctx.redirect(
+            `/portal/my-orders?error=${
+              encodeURIComponent("草稿信息不完整，请先完善必填项后再提交")
+            }`,
+          );
+        }
+        throw err;
+      }
     } else if (intent === "revoke") {
       await revokePortalOrder(orderId, customer.id, user.id);
     }
@@ -79,7 +92,7 @@ function formatDate(value: string | Date | null | undefined) {
 }
 
 export default define.page<typeof handler>(({ data }) => {
-  const { orders } = data;
+  const { error, orders } = data;
   return (
     <div>
       <div class="sams-page-header">
@@ -89,6 +102,12 @@ export default define.page<typeof handler>(({ data }) => {
           <p class="sams-page-subtitle">查看您提交的全部测序服务订单</p>
         </div>
       </div>
+
+      {error && (
+        <div class="sams-alert sams-alert-error">
+          <span>{error}</span>
+        </div>
+      )}
 
       <div class="sams-section-card">
         {orders.length === 0

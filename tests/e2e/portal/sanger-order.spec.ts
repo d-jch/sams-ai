@@ -91,25 +91,16 @@ test.describe("Portal Sanger order", () => {
     );
     await page.locator('input[name="reaction_primer_name_0"]').fill("M13-47");
 
-    await Promise.all([
-      page.waitForURL(/\/portal\/my-orders\/[0-9a-f-]+/),
-      page.getByRole("button", { name: "保存草稿" }).click(),
-    ]);
+    await page.getByRole("button", { name: "保存草稿" }).click();
 
-    await expect(page.getByText("下单时间")).toHaveCount(0);
-    await expect(page.getByText("← 返回订单列表")).toHaveCount(0);
-    await expect(page.getByText("联系信息")).toHaveCount(0);
-    await expect(page.getByText("报价与配送")).toHaveCount(0);
-    await expect(page.getByRole("columnheader", { name: "单价" }))
-      .toHaveCount(0);
-    await expect(page.getByRole("columnheader", { name: "小计" }))
-      .toHaveCount(0);
+    await expect(page.getByText("草稿已保存")).toBeVisible();
+    await expect(page).toHaveURL(/\/portal\/my-orders\/new$/);
+    await expect(page.locator("#draft_order_id")).not.toHaveValue("");
     await expect(page.getByText("Sanger 测序反应")).toBeVisible();
-    await expect(page.getByRole("cell", { name: "SAMPLE-1" }).first())
-      .toBeVisible();
-    await expect(page.getByRole("cell", { name: "M13-47" }).first())
-      .toBeVisible();
-    await expect(page.getByText(/关联样本 \(\d+\)/)).toBeVisible();
+    await expect(page.locator('input[name="reaction_sample_name_0"]'))
+      .toHaveValue("SAMPLE-1");
+    await expect(page.locator('input[name="reaction_primer_name_0"]'))
+      .toHaveValue("M13-47");
 
     await page.goto("/portal/my-orders");
     await expect(page.getByRole("link", { name: "提交新订单" })).toHaveCount(0);
@@ -125,6 +116,25 @@ test.describe("Portal Sanger order", () => {
     const orderLink = page.getByRole("link", { name: /^ORD-/ }).first();
     const orderCode = await orderLink.textContent();
     const orderHref = await orderLink.getAttribute("href");
+
+    await page.getByRole("link", { name: "修改" }).click();
+    await expect(page).toHaveURL(/\/portal\/my-orders\/new\?order_id=/);
+    await expect(page.locator("#draft_order_id")).not.toHaveValue("");
+    await expect(page.locator('input[name="reaction_sample_name_0"]'))
+      .toHaveValue("SAMPLE-1");
+    await expect(page.locator('input[name="reaction_primer_name_0"]'))
+      .toHaveValue("M13-47");
+
+    await page.locator('input[name="reaction_vector_name_0"]').fill(
+      "PMD19-T-2",
+    );
+    await page.getByRole("button", { name: "保存草稿" }).click();
+    await expect(page.getByText("草稿已保存")).toBeVisible();
+
+    await page.goto("/portal/my-orders");
+    await expect(page.getByRole("link", { name: orderCode ?? "" })).toHaveCount(
+      1,
+    );
 
     await page.getByRole("button", { name: `提交订单 ${orderCode}` }).click();
     await expect(page.getByRole("button", { name: `撤销订单 ${orderCode}` }))
@@ -155,5 +165,44 @@ test.describe("Portal Sanger order", () => {
     await page.waitForURL(/\/portal\/my-orders$/);
     await expect(page.getByRole("link", { name: orderCode ?? "" }))
       .toHaveCount(0);
+  });
+
+  test("double clicking save draft does not create duplicate drafts", async ({ page }) => {
+    const email = `portal_${Date.now()}@test.example.com`;
+    const password = "Secure123!";
+    const registerPage = new RegisterPage(page);
+
+    await registerPage.goto();
+    await registerPage.emailInput.fill(email);
+    await registerPage.passwordInput.fill(password);
+    await registerPage.passwordConfirmInput.fill(password);
+    await registerPage.displayNameInput.fill("Test User");
+    await registerPage.companyNameInput.fill("Test Company");
+    await registerPage.contactPhoneInput.fill("13800138000");
+    await registerPage.submitButton.click();
+    await page.waitForURL(/\/login/);
+
+    const loginPage = new LoginPage(page);
+    await loginPage.login(email, password);
+    await page.waitForURL(/\/portal/);
+
+    await page.goto("/portal/my-orders/new");
+    await page.waitForLoadState("networkidle");
+
+    await page.locator('input[name="reaction_sample_name_0"]').fill("SAMPLE-1");
+    await page.locator('input[name="reaction_primer_name_0"]').fill("M13-47");
+
+    await page.route("**/portal/my-orders/new", async (route) => {
+      if (route.request().method() === "POST") {
+        await page.waitForTimeout(300);
+      }
+      await route.continue();
+    });
+
+    await page.getByRole("button", { name: "保存草稿" }).dblclick();
+    await expect(page.getByText("草稿已保存")).toBeVisible();
+
+    await page.goto("/portal/my-orders");
+    await expect(page.getByRole("link", { name: /^ORD-/ })).toHaveCount(1);
   });
 });

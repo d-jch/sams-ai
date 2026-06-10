@@ -1,39 +1,54 @@
-import { useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
+import {
+  blankSangerReaction,
+  filterActiveSangerReactions,
+  isSangerReactionActive,
+  SANGER_SAMPLE_NAME_PATTERN,
+  SANGER_SAMPLE_NAME_REGEX,
+  SANGER_SAMPLE_NAME_TITLE,
+  type SangerReactionInput,
+} from "../lib/sanger_reactions.ts";
 
-type ReactionRow = {
-  sampleName: string;
-  templateType: string;
-  resistance: string;
-  vectorName: string;
-  insertLengthBp: string;
-  sampleNotes: string;
-  sequencingRequirement: string;
-  primerType: string;
-  primerName: string;
-  primerSequence: string;
-};
+type ReactionRow = SangerReactionInput<string>;
 
 const templateTypes = ["菌样", "质粒", "PCR未纯化", "PCR已纯化", "其他"];
 const sequencingRequirements = ["单向", "双向", "测通"];
 const primerTypes = ["通用", "自带", "合成", "暂存"];
-const sampleNamePattern = "[A-Za-z0-9._-]{1,64}";
-const sampleNameTitle =
-  "样本名称只能包含字母、数字、点、下划线和中划线，最长 64 个字符";
-const sampleNameRegex = /^[A-Za-z0-9._-]{1,64}$/;
+
+/**
+ * Validate a single active row.
+ * - strict=true  (提交): all required fields must be present
+ * - strict=false (草稿): only validate format of fields that are filled
+ */
+function validateRow(
+  row: ReactionRow,
+  index: number,
+  strict: boolean,
+): string | null {
+  if (!isSangerReactionActive(row)) return null;
+  const num = index + 1;
+
+  // Format checks always apply when a value is present
+  if (
+    row.sampleName.trim() &&
+    !SANGER_SAMPLE_NAME_REGEX.test(row.sampleName.trim())
+  ) {
+    return `第 ${num} 行：样品名称格式不正确，只能包含字母、数字、点、下划线和中划线`;
+  }
+
+  // Required-field checks only in strict (submit) mode
+  if (strict) {
+    if (!row.sampleName.trim()) return `第 ${num} 行：样品名称不能为空`;
+    if (!row.templateType) return `第 ${num} 行：请选择样品类型`;
+    if (!row.sequencingRequirement) return `第 ${num} 行：请选择测序要求`;
+    if (!row.primerType) return `第 ${num} 行：请选择引物类型`;
+    if (!row.primerName.trim()) return `第 ${num} 行：引物名称不能为空`;
+  }
+  return null;
+}
 
 function blankRow(): ReactionRow {
-  return {
-    sampleName: "",
-    templateType: "菌样",
-    resistance: "",
-    vectorName: "",
-    insertLengthBp: "",
-    sampleNotes: "",
-    sequencingRequirement: "单向",
-    primerType: "通用",
-    primerName: "",
-    primerSequence: "",
-  };
+  return blankSangerReaction();
 }
 
 const textDecoder = new TextDecoder();
@@ -158,14 +173,131 @@ export async function parseOrderXlsx(file: File): Promise<ReactionRow[]> {
         primerSequence: values.J ?? "",
       };
     })
-    .filter((row) => row.sampleName || row.primerName);
+    .filter((row) => filterActiveSangerReactions([row]).length > 0);
 }
 
-export default function SangerReactionTable() {
+function toEditableRow(
+  row: SangerReactionInput<number | string | undefined>,
+): ReactionRow {
+  return {
+    sampleName: row.sampleName ?? "",
+    templateType: row.templateType ?? "菌样",
+    resistance: row.resistance ?? "",
+    vectorName: row.vectorName ?? "",
+    insertLengthBp:
+      row.insertLengthBp === undefined || row.insertLengthBp === null
+        ? ""
+        : String(row.insertLengthBp),
+    sampleNotes: row.sampleNotes ?? "",
+    sequencingRequirement: row.sequencingRequirement ?? "单向",
+    primerType: row.primerType ?? "通用",
+    primerName: row.primerName ?? "",
+    primerSequence: row.primerSequence ?? "",
+  };
+}
+
+type SangerReactionTableProps = {
+  initialRows?: SangerReactionInput<number | string | undefined>[];
+};
+
+export default function SangerReactionTable(
+  { initialRows }: SangerReactionTableProps,
+) {
   const [rows, setRows] = useState<ReactionRow[]>(
-    Array.from({ length: 8 }, blankRow),
+    initialRows?.length
+      ? initialRows.map(toEditableRow)
+      : Array.from({ length: 8 }, blankRow),
   );
   const [uploadError, setUploadError] = useState("");
+  const [validationErrors, setValidationErrors] = useState<string[]>([]);
+  const [draftStatus, setDraftStatus] = useState("");
+  const [saving, setSaving] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const rowsRef = useRef(rows);
+  rowsRef.current = rows;
+
+  // Intercept parent form submission to validate all active rows
+  useEffect(() => {
+    const form = containerRef.current?.closest("form");
+    if (!form) return;
+
+    function handleSubmit(event: SubmitEvent) {
+      const intent = (event.submitter as HTMLButtonElement | null)?.value;
+      const strict = intent === "submit";
+      const currentRows = rowsRef.current;
+      const errors: string[] = [];
+      for (let i = 0; i < currentRows.length; i++) {
+        const err = validateRow(currentRows[i], i, strict);
+        if (err) errors.push(err);
+      }
+      if (errors.length > 0) {
+        event.preventDefault();
+        event.stopPropagation();
+        setValidationErrors(errors);
+        containerRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "center",
+        });
+      } else {
+        setValidationErrors([]);
+      }
+    }
+
+    form.addEventListener("submit", handleSubmit);
+    return () => form.removeEventListener("submit", handleSubmit);
+  }, []);
+
+  // Attach click handler to the draft save button
+  useEffect(() => {
+    const form = containerRef.current?.closest("form");
+    if (!form) return;
+    const btn = form.querySelector<HTMLButtonElement>("#save-draft-btn");
+    if (!btn) return;
+
+    async function handleDraftSave() {
+      setValidationErrors([]);
+      setDraftStatus("");
+      setSaving(true);
+
+      try {
+        const formData = new FormData(form!);
+        // Set intent to draft explicitly
+        formData.set("intent", "draft");
+        // Update reaction count to current rows
+        formData.set("reaction_count", String(rowsRef.current.length));
+
+        const res = await fetch(form!.action || globalThis.location.href, {
+          method: "POST",
+          headers: { Accept: "application/json" },
+          body: formData,
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          setDraftStatus("");
+          setValidationErrors([data.error || "保存失败"]);
+        } else {
+          // Store the draft order ID for subsequent saves
+          const idInput = form!.querySelector<HTMLInputElement>(
+            "#draft_order_id",
+          );
+          if (idInput) idInput.value = data.orderId;
+          setDraftStatus("草稿已保存");
+          setValidationErrors([]);
+          // Auto-clear status after 3 seconds
+          setTimeout(() => setDraftStatus(""), 3000);
+        }
+      } catch {
+        setDraftStatus("");
+        setValidationErrors(["网络错误，请重试"]);
+      } finally {
+        setSaving(false);
+      }
+    }
+
+    btn.addEventListener("click", handleDraftSave);
+    return () => btn.removeEventListener("click", handleDraftSave);
+  }, []);
 
   function updateRow(index: number, key: keyof ReactionRow, value: string) {
     setRows((current) =>
@@ -173,11 +305,14 @@ export default function SangerReactionTable() {
         rowIndex === index ? { ...row, [key]: value } : row
       )
     );
+    setValidationErrors([]);
   }
 
   function updateSampleName(index: number, input: HTMLInputElement) {
     input.setCustomValidity(
-      !input.value || sampleNameRegex.test(input.value) ? "" : sampleNameTitle,
+      !input.value || SANGER_SAMPLE_NAME_REGEX.test(input.value)
+        ? ""
+        : SANGER_SAMPLE_NAME_TITLE,
     );
     updateRow(index, "sampleName", input.value);
   }
@@ -201,7 +336,7 @@ export default function SangerReactionTable() {
   }
 
   return (
-    <div class="sams-reaction-editor">
+    <div class="sams-reaction-editor" ref={containerRef}>
       <div class="sams-reaction-toolbar">
         <label class="sams-btn sams-btn-secondary">
           批量上传
@@ -232,6 +367,17 @@ export default function SangerReactionTable() {
       {uploadError && (
         <div class="sams-alert sams-alert-error">{uploadError}</div>
       )}
+      {validationErrors.length > 0 && (
+        <div class="sams-alert sams-alert-error">
+          <ul style="margin: 0; padding-left: 1.25rem;">
+            {validationErrors.map((err) => <li key={err}>{err}</li>)}
+          </ul>
+        </div>
+      )}
+      {draftStatus && (
+        <div class="sams-alert sams-alert-success">✓ {draftStatus}</div>
+      )}
+      {saving && <div class="sams-alert">正在保存…</div>}
       <div style="overflow-x: auto;">
         <table class="sams-table sams-reaction-table">
           <thead>
@@ -259,9 +405,8 @@ export default function SangerReactionTable() {
                     name={`reaction_sample_name_${index}`}
                     class="sams-input"
                     value={row.sampleName}
-                    required={index === 0}
-                    pattern={sampleNamePattern}
-                    title={sampleNameTitle}
+                    pattern={SANGER_SAMPLE_NAME_PATTERN}
+                    title={SANGER_SAMPLE_NAME_TITLE}
                     onInput={(event) =>
                       updateSampleName(index, event.currentTarget)}
                   />
@@ -271,7 +416,6 @@ export default function SangerReactionTable() {
                     name={`reaction_template_type_${index}`}
                     class="sams-select"
                     value={row.templateType}
-                    required={index === 0}
                     onInput={(event) =>
                       updateRow(
                         index,
@@ -335,7 +479,6 @@ export default function SangerReactionTable() {
                     name={`reaction_sequencing_requirement_${index}`}
                     class="sams-select"
                     value={row.sequencingRequirement}
-                    required={index === 0}
                     onInput={(event) =>
                       updateRow(
                         index,
@@ -353,7 +496,6 @@ export default function SangerReactionTable() {
                     name={`reaction_primer_type_${index}`}
                     class="sams-select"
                     value={row.primerType}
-                    required={index === 0}
                     onInput={(event) =>
                       updateRow(index, "primerType", event.currentTarget.value)}
                   >
@@ -367,7 +509,6 @@ export default function SangerReactionTable() {
                     name={`reaction_primer_name_${index}`}
                     class="sams-input"
                     value={row.primerName}
-                    required={index === 0}
                     onInput={(event) =>
                       updateRow(index, "primerName", event.currentTarget.value)}
                   />
