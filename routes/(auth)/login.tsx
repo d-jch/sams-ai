@@ -1,4 +1,5 @@
 import { page } from "fresh";
+import { Head } from "fresh/runtime";
 import { define } from "../../utils.ts";
 import { queryOne } from "../../lib/db/query.ts";
 import { verifyPassword } from "../../lib/auth/password.ts";
@@ -91,7 +92,7 @@ export const handler = define.handlers({
       return page({ error: "账号尚未分配访问权限，请联系管理员" });
     }
 
-    const response = ctx.redirect(destination);
+    const response = ctx.redirect(destination, 303);
     response.headers.set(
       "Set-Cookie",
       `${getSessionCookieName()}=${session.id}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${
@@ -105,6 +106,9 @@ export const handler = define.handlers({
 export default define.page<typeof handler>(({ data }) => {
   return (
     <div class="sams-auth-page">
+      <Head>
+        <title>登录 - SAMS</title>
+      </Head>
       <div class="sams-auth-card">
         {/* Logo */}
         <div style="text-align: center; margin-bottom: 2rem;">

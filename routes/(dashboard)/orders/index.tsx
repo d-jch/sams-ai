@@ -1,4 +1,5 @@
 import { page } from "fresh";
+import { Head } from "fresh/runtime";
 import { define } from "../../../utils.ts";
 import { listOrders } from "../../../lib/domain/order.ts";
 import { StatusBadge } from "../../../components/StatusBadge.tsx";
@@ -25,6 +26,9 @@ export const handler = define.handlers({
 export default define.page<typeof handler>(({ data }) => {
   return (
     <div>
+      <Head>
+        <title>订单管理 - SAMS</title>
+      </Head>
       {/* Page header */}
       <div class="sams-page-header">
         <div>
@@ -75,7 +79,7 @@ export default define.page<typeof handler>(({ data }) => {
               <input
                 name="q"
                 value={data.q}
-                placeholder="搜索订单编号 / 联系人..."
+                placeholder="搜索订单编号 / 客户 / 联系人..."
                 class="sams-input"
                 style="padding-left: 2.25rem;"
               />
@@ -88,6 +92,9 @@ export default define.page<typeof handler>(({ data }) => {
               <option value="">全部状态</option>
               <option value="draft" selected={data.status === "draft"}>
                 草稿
+              </option>
+              <option value="submitted" selected={data.status === "submitted"}>
+                已提交
               </option>
               <option value="confirmed" selected={data.status === "confirmed"}>
                 已确认
@@ -147,7 +154,14 @@ export default define.page<typeof handler>(({ data }) => {
                     {o.orderCode}
                   </a>
                 </td>
-                <td>{o.customerId}</td>
+                <td style="font-size: 0.82rem;">
+                  <div>{o.customer?.name ?? "—"}</div>
+                  {o.customer?.contactName && (
+                    <div style="font-size: 0.75rem; color: var(--muted);">
+                      {o.customer.contactName}
+                    </div>
+                  )}
+                </td>
                 <td>
                   <StatusBadge status={o.status} />
                 </td>

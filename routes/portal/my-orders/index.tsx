@@ -1,4 +1,5 @@
 import { page } from "fresh";
+import { Head } from "fresh/runtime";
 import { define } from "../../../utils.ts";
 import { query, queryOne } from "../../../lib/db/query.ts";
 import { StatusBadge } from "../../../components/StatusBadge.tsx";
@@ -54,13 +55,13 @@ export const handler = define.handlers({
     const orderId = form.get("order_id")?.toString();
 
     if (!["delete", "submit", "revoke"].includes(intent ?? "") || !orderId) {
-      return ctx.redirect("/portal/my-orders");
+      return ctx.redirect("/portal/my-orders", 303);
     }
 
     const customer = await queryOne<{ id: string }>`
       SELECT id FROM customers WHERE user_id = ${user.id} AND deleted_at IS NULL
     `;
-    if (!customer) return ctx.redirect("/portal/my-orders");
+    if (!customer) return ctx.redirect("/portal/my-orders", 303);
 
     if (intent === "delete") {
       await deletePortalDraftOrder(orderId, customer.id);
@@ -73,6 +74,7 @@ export const handler = define.handlers({
             `/portal/my-orders?error=${
               encodeURIComponent("草稿信息不完整，请先完善必填项后再提交")
             }`,
+            303,
           );
         }
         throw err;
@@ -81,7 +83,7 @@ export const handler = define.handlers({
       await revokePortalOrder(orderId, customer.id, user.id);
     }
 
-    return ctx.redirect("/portal/my-orders");
+    return ctx.redirect("/portal/my-orders", 303);
   },
 });
 
@@ -95,6 +97,9 @@ export default define.page<typeof handler>(({ data }) => {
   const { error, orders } = data;
   return (
     <div>
+      <Head>
+        <title>我的订单 - SAMS</title>
+      </Head>
       <div class="sams-page-header">
         <div>
           <div class="sams-eyebrow">my orders</div>

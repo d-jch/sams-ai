@@ -1,4 +1,5 @@
 import { page } from "fresh";
+import { Head } from "fresh/runtime";
 import { define } from "../../../utils.ts";
 import { listSamples } from "../../../lib/domain/sample.ts";
 import { StatusBadge } from "../../../components/StatusBadge.tsx";
@@ -25,6 +26,9 @@ export const handler = define.handlers({
 export default define.page<typeof handler>(({ data }) => {
   return (
     <div>
+      <Head>
+        <title>样本管理 - SAMS</title>
+      </Head>
       {/* Page header */}
       <div class="sams-page-header">
         <div>
@@ -112,6 +116,12 @@ export default define.page<typeof handler>(({ data }) => {
                 selected={data.status === "registered"}
               >
                 已登记
+              </option>
+              <option
+                value="submitted"
+                selected={data.status === "submitted"}
+              >
+                已提交
               </option>
               <option value="received" selected={data.status === "received"}>
                 已接收

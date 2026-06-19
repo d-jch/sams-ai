@@ -1,4 +1,7 @@
-import { getSessionCookieName } from "../../lib/auth/middleware.ts";
+import {
+  getSessionCookieName,
+  getSessionId,
+} from "../../lib/auth/middleware.ts";
 import { getSession } from "../../lib/auth/session.ts";
 import { hasPermission } from "../../lib/auth/rbac.ts";
 import { canAccessDashboardPath } from "../../lib/auth/access.ts";
@@ -7,18 +10,6 @@ import { define } from "../../utils.ts";
 const SESSION_COOKIE = getSessionCookieName();
 const IS_PRODUCTION = Deno.env.get("DENO_ENV") === "production";
 const SECURE_FLAG = IS_PRODUCTION ? "; Secure" : "";
-
-function getSessionId(req: Request): string | undefined {
-  const header = req.headers.get("cookie") ?? "";
-  for (const part of header.split("; ")) {
-    const idx = part.indexOf("=");
-    if (idx === -1) continue;
-    if (part.slice(0, idx).trim() === SESSION_COOKIE) {
-      return part.slice(idx + 1);
-    }
-  }
-  return undefined;
-}
 
 export default define.middleware(async (ctx) => {
   const sessionId = getSessionId(ctx.req);
@@ -41,7 +32,12 @@ export default define.middleware(async (ctx) => {
   ctx.state.session = session;
 
   const user = ctx.state.user;
-  if (hasPermission(user.permissions, "portal:read")) {
+
+  // Portal-only users get redirected to portal; dashboard users stay
+  if (
+    hasPermission(user.permissions, "portal:read") &&
+    !canAccessDashboardPath(user.permissions, ctx.url.pathname)
+  ) {
     return ctx.redirect("/portal");
   }
 

@@ -1,12 +1,13 @@
 import { define } from "../../utils.ts";
 import { getSession } from "../../lib/auth/session.ts";
-import { getSessionCookieName } from "../../lib/auth/middleware.ts";
+import {
+  getSessionCookieName,
+  getSessionId,
+} from "../../lib/auth/middleware.ts";
 import { hasPermission } from "../../lib/auth/rbac.ts";
 
 export default define.middleware(async (ctx) => {
-  const cookies = ctx.req.headers.get("cookie") ?? "";
-  const match = cookies.match(new RegExp(`${getSessionCookieName()}=([^;]+)`));
-  const sessionId = match?.[1];
+  const sessionId = getSessionId(ctx.req);
 
   if (!sessionId) return ctx.redirect("/login");
 

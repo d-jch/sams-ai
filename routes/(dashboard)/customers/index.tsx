@@ -1,4 +1,5 @@
 import { page } from "fresh";
+import { Head } from "fresh/runtime";
 import { define } from "../../../utils.ts";
 import { listCustomers } from "../../../lib/domain/customer.ts";
 import { Pagination } from "../../../components/Pagination.tsx";
@@ -22,6 +23,9 @@ export const handler = define.handlers({
 export default define.page<typeof handler>(({ data }) => {
   return (
     <div>
+      <Head>
+        <title>客户管理 - SAMS</title>
+      </Head>
       {/* Page header */}
       <div class="sams-page-header">
         <div>

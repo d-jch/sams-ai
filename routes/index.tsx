@@ -1,19 +1,7 @@
 import { define } from "../utils.ts";
 import { getSession } from "../lib/auth/session.ts";
-import { getSessionCookieName } from "../lib/auth/middleware.ts";
+import { getSessionId } from "../lib/auth/middleware.ts";
 import { getAuthenticatedHome } from "../lib/auth/access.ts";
-
-function getSessionId(req: Request): string | undefined {
-  const header = req.headers.get("cookie") ?? "";
-  for (const part of header.split("; ")) {
-    const idx = part.indexOf("=");
-    if (idx === -1) continue;
-    if (part.slice(0, idx).trim() === getSessionCookieName()) {
-      return part.slice(idx + 1);
-    }
-  }
-  return undefined;
-}
 
 export const handler = define.handlers({
   async GET(ctx) {

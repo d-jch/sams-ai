@@ -8,7 +8,7 @@ test.describe("Logout", () => {
     await loginPage.goto();
     await loginPage.login(
       process.env.TEST_ADMIN_USER ?? "admin",
-      process.env.TEST_ADMIN_PASS ?? "Admin123!",
+      process.env.TEST_ADMIN_PASS ?? "12345678",
     );
     await page.waitForURL(/\/(samples|portal)/);
   });

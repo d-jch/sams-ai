@@ -57,7 +57,7 @@ export const handler = define.handlers({
     try {
       // deno-lint-ignore no-explicit-any
       await updateSample(ctx.params.id, body as any, ctx.state.user!.id);
-      return ctx.redirect(`/samples/${ctx.params.id}`);
+      return ctx.redirect(`/samples/${ctx.params.id}`, 303);
     } catch (err) {
       const [sample, sampleTypes, locations] = await Promise.all([
         getSampleById(ctx.params.id),

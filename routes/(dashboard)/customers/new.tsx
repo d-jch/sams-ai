@@ -18,7 +18,7 @@ export const handler = define.handlers({
         contactPhone: form.get("contactPhone")?.toString() || undefined,
         notes: form.get("notes")?.toString() || undefined,
       }, ctx.state.user!.id);
-      return ctx.redirect(`/customers/${customer.id}`);
+      return ctx.redirect(`/customers/${customer.id}`, 303);
     } catch (err) {
       return page({ error: (err as Error).message });
     }

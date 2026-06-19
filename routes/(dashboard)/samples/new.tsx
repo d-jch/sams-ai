@@ -35,7 +35,7 @@ export const handler = define.handlers({
 
     try {
       const sample = await createSample(body, ctx.state.user!.id);
-      return ctx.redirect(`/samples/${sample.id}`);
+      return ctx.redirect(`/samples/${sample.id}`, 303);
     } catch (err) {
       const [customers, sampleTypes] = await Promise.all([
         query<{ id: string; name: string; customer_code: string }>`

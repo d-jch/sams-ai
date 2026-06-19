@@ -104,6 +104,8 @@ export async function listSamples(
   if (filter.status) {
     conditions.push(`s.status = $${idx++}`);
     args.push(filter.status);
+  } else {
+    conditions.push("s.status != 'draft'");
   }
   if (filter.customerId) {
     conditions.push(`s.customer_id = $${idx++}`);
@@ -162,7 +164,7 @@ export async function getSampleById(id: string): Promise<SampleWithRelations> {
   // deno-lint-ignore no-explicit-any
   const row = await queryOne<any>`
     SELECT s.*, st.name as type_name, st.category as type_category,
-           c.name as customer_name, c.customer_code,
+           c.name as customer_name, c.customer_code, c.contact_name as customer_contact_name,
            sl.location_code, sl.name as location_name,
            p.sample_code as parent_code, p.barcode as parent_barcode
     FROM samples s
@@ -189,6 +191,7 @@ export async function getSampleById(id: string): Promise<SampleWithRelations> {
         id: sample.customerId,
         name: row.customer_name,
         customerCode: row.customer_code,
+        contactName: row.customer_contact_name ?? null,
       }
       : undefined,
     storageLocation: row.location_code

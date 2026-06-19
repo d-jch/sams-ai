@@ -2,6 +2,7 @@ import { query, queryOne } from "../db/query.ts";
 import { withTransaction } from "../db/transaction.ts";
 import { paginatedResult, paginateParams } from "../pagination.ts";
 import { ConflictError, NotFoundError, ValidationError } from "../errors.ts";
+import { hasResultsForOrder } from "./result.ts";
 import { logAudit } from "../audit.ts";
 import {
   filterActiveSangerReactions,
@@ -130,8 +131,31 @@ async function replacePortalOrderChildren(
     ),
   );
 
+  // Block edits if result files have been uploaded for this order
+  const hasResults = await hasResultsForOrder(orderId);
+  if (hasResults) {
+    throw new ConflictError(
+      "Cannot edit order after results have been uploaded. Delete results first or contact support.",
+    );
+  }
+
   await client.queryObject({
     text: `DELETE FROM samples WHERE order_id = $1`,
+    args: [orderId],
+  });
+  // Delete reactions and result files first (RESTRICT foreign keys)
+  await client.queryObject({
+    text: `DELETE FROM result_files WHERE reaction_id IN (
+      SELECT r.id FROM order_item_reactions r
+      JOIN order_items oi ON oi.id = r.order_item_id
+      WHERE oi.order_id = $1
+    )`,
+    args: [orderId],
+  });
+  await client.queryObject({
+    text: `DELETE FROM order_item_reactions WHERE order_item_id IN (
+      SELECT id FROM order_items WHERE order_id = $1
+    )`,
     args: [orderId],
   });
   await client.queryObject({
@@ -266,31 +290,33 @@ function rowToOrderItem(row: any): OrderItem {
 
 export async function listOrders(
   filter: OrderFilter,
-): Promise<PaginatedResult<Order>> {
+): Promise<PaginatedResult<OrderWithRelations>> {
   const { page, limit, offset } = paginateParams(
     String(filter.page),
     String(filter.limit),
   );
 
-  const conditions: string[] = ["deleted_at IS NULL"];
+  const conditions: string[] = ["o.deleted_at IS NULL"];
   const args: unknown[] = [];
   let idx = 1;
 
   if (filter.status) {
-    conditions.push(`status = $${idx++}`);
+    conditions.push(`o.status = $${idx++}`);
     args.push(filter.status);
+  } else {
+    conditions.push("o.status NOT IN ('draft')");
   }
   if (filter.customerId) {
-    conditions.push(`customer_id = $${idx++}`);
+    conditions.push(`o.customer_id = $${idx++}`);
     args.push(filter.customerId);
   }
   if (filter.priority) {
-    conditions.push(`priority = $${idx++}`);
+    conditions.push(`o.priority = $${idx++}`);
     args.push(filter.priority);
   }
   if (filter.q) {
     conditions.push(
-      `(order_code ILIKE $${idx} OR contact_name ILIKE $${idx} OR notes ILIKE $${idx})`,
+      `(o.order_code ILIKE $${idx} OR o.contact_name ILIKE $${idx} OR o.notes ILIKE $${idx} OR c.name ILIKE $${idx})`,
     );
     args.push(`%${filter.q}%`);
     idx++;
@@ -299,26 +325,44 @@ export async function listOrders(
   const where = conditions.join(" AND ");
 
   const countResult = await queryOne<{ count: string }>(
-    `SELECT count(*)::text as count FROM orders WHERE ${where}`,
+    `SELECT count(*)::text as count FROM orders o LEFT JOIN customers c ON c.id = o.customer_id WHERE ${where}`,
     ...args,
   );
   const total = parseInt(countResult?.count ?? "0");
 
   // deno-lint-ignore no-explicit-any
   const rows = await query<any>(
-    `SELECT * FROM orders WHERE ${where} ORDER BY created_at DESC LIMIT $${idx++} OFFSET $${idx}`,
+    `SELECT o.*, c.name as customer_name, c.contact_name as customer_contact_name
+     FROM orders o
+     LEFT JOIN customers c ON c.id = o.customer_id
+     WHERE ${where} ORDER BY o.created_at DESC LIMIT $${idx++} OFFSET $${idx}`,
     ...args,
     limit,
     offset,
   );
 
-  return paginatedResult(rows.map(rowToOrder), total, page, limit);
+  return paginatedResult(
+    rows.map((row) => ({
+      ...rowToOrder(row),
+      customer: row.customer_name
+        ? {
+          id: row.customer_id,
+          name: row.customer_name,
+          customerCode: row.customer_code ?? "",
+          contactName: row.customer_contact_name ?? null,
+        }
+        : undefined,
+    })),
+    total,
+    page,
+    limit,
+  );
 }
 
 export async function getOrderById(id: string): Promise<OrderWithRelations> {
   // deno-lint-ignore no-explicit-any
   const row = await queryOne<any>`
-    SELECT o.*, c.name as customer_name, c.customer_code
+    SELECT o.*, c.name as customer_name, c.customer_code, c.contact_name as customer_contact_name
     FROM orders o
     LEFT JOIN customers c ON c.id = o.customer_id
     WHERE o.id = ${id} AND o.deleted_at IS NULL
@@ -337,6 +381,7 @@ export async function getOrderById(id: string): Promise<OrderWithRelations> {
         id: row.customer_id,
         name: row.customer_name,
         customerCode: row.customer_code,
+        contactName: row.customer_contact_name ?? null,
       }
       : undefined,
     items: items.map(rowToOrderItem),
@@ -579,6 +624,64 @@ export async function revokePortalOrder(
   });
 }
 
+/**
+ * Staff action: return a submitted order back to the customer for revision.
+ * Reverts order to draft and resets related samples.
+ */
+export async function returnOrder(
+  orderId: string,
+  userId: string,
+): Promise<boolean> {
+  return await withTransaction(async (client) => {
+    const orderResult = await client.queryObject<{
+      id: string;
+      has_received_sample: boolean;
+    }>({
+      text: `SELECT o.id,
+          EXISTS (
+            SELECT 1 FROM samples s
+            WHERE s.order_id = o.id
+              AND s.deleted_at IS NULL
+              AND s.status NOT IN ('draft', 'submitted')
+          ) AS has_received_sample
+        FROM orders o
+        WHERE o.id = $1
+          AND o.status = 'submitted'
+          AND o.deleted_at IS NULL`,
+      args: [orderId],
+    });
+    const order = orderResult.rows[0];
+    if (!order) throw new NotFoundError("Order", orderId);
+    if (order.has_received_sample) {
+      throw new ConflictError("Cannot return an order after sample receipt");
+    }
+
+    await client.queryObject({
+      text:
+        `UPDATE orders SET status = 'draft', order_date = NULL, updated_by = $2 WHERE id = $1`,
+      args: [orderId, userId],
+    });
+    await client.queryObject({
+      text:
+        `UPDATE samples SET status = 'draft', received_date = NULL, received_by = NULL, updated_by = $2 WHERE order_id = $1 AND status = 'submitted'`,
+      args: [orderId, userId],
+    });
+
+    await logAudit({
+      userId,
+      action: "STATUS_CHANGE",
+      entityType: "order",
+      entityId: orderId,
+      changes: {
+        status: { old: "submitted", new: "draft" },
+        reason: "returned_by_staff",
+      },
+    });
+
+    return true;
+  });
+}
+
 export async function deletePortalDraftOrder(
   orderId: string,
   customerId: string,
@@ -593,6 +696,21 @@ export async function deletePortalDraftOrder(
 
     await client.queryObject({
       text: `DELETE FROM samples WHERE order_id = $1`,
+      args: [orderId],
+    });
+    // Delete reactions and result files first (RESTRICT foreign keys)
+    await client.queryObject({
+      text: `DELETE FROM result_files WHERE reaction_id IN (
+        SELECT r.id FROM order_item_reactions r
+        JOIN order_items oi ON oi.id = r.order_item_id
+        WHERE oi.order_id = $1
+      )`,
+      args: [orderId],
+    });
+    await client.queryObject({
+      text: `DELETE FROM order_item_reactions WHERE order_item_id IN (
+        SELECT id FROM order_items WHERE order_id = $1
+      )`,
       args: [orderId],
     });
     await client.queryObject({

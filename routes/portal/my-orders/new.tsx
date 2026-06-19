@@ -1,4 +1,5 @@
 import { page } from "fresh";
+import { Head } from "fresh/runtime";
 import { define } from "../../../utils.ts";
 import { queryOne } from "../../../lib/db/query.ts";
 import {
@@ -157,7 +158,7 @@ export const handler = define.handlers({
       if (isAjax) {
         return Response.json({ orderId: order.id });
       }
-      return ctx.redirect(`/portal/my-orders/${order.id}`);
+      return ctx.redirect(`/portal/my-orders/${order.id}`, 303);
     } catch (err) {
       const error = (err as Error).message;
       if (isAjax) return Response.json({ error }, { status: 500 });
@@ -176,6 +177,9 @@ export default define.page<typeof handler>(({ data }) => {
 
   return (
     <div>
+      <Head>
+        <title>{draftOrderId ? "编辑订单" : "提交订单"} - SAMS</title>
+      </Head>
       <div class="sams-page-header">
         <div>
           <div class="sams-eyebrow">new order</div>

@@ -1,7 +1,13 @@
 import { page } from "fresh";
 import { define } from "../../../utils.ts";
 import { query, queryOne } from "../../../lib/db/query.ts";
+import {
+  ensureReactionsExist,
+  getResultsByOrderId,
+  type ReactionWithResults,
+} from "../../../lib/domain/result.ts";
 import { StatusBadge } from "../../../components/StatusBadge.tsx";
+import OrderDeleteButton from "../../../islands/OrderDeleteButton.tsx";
 
 export const handler = define.handlers({
   async GET(ctx) {
@@ -23,10 +29,11 @@ export const handler = define.handlers({
       completed_date: string | Date | null;
       notes: string | null;
       created_at: string | Date;
+      updated_at: string | Date;
     }>`
       SELECT
         id, order_code, status, priority, order_date, due_date,
-        completed_date, notes, created_at
+        completed_date, notes, created_at, updated_at
       FROM orders
       WHERE id = ${orderId} AND customer_id = ${customer.id} AND deleted_at IS NULL
     `;
@@ -84,7 +91,23 @@ export const handler = define.handlers({
       ORDER BY s.created_at
     `;
 
-    return page({ order, items, samples });
+    // Ensure reaction rows exist for sanger items (idempotent)
+    for (const item of items) {
+      if (item.service_type === "sanger" && item.sequencing_config) {
+        await ensureReactionsExist(item.id, item.sequencing_config);
+      }
+    }
+
+    // Fetch results
+    let reactions: ReactionWithResults[] = [];
+    if (
+      order.status === "completed" || order.status === "invoiced" ||
+      order.status === "paid"
+    ) {
+      reactions = await getResultsByOrderId(order.id);
+    }
+
+    return page({ order, items, samples, reactions });
   },
 });
 
@@ -103,8 +126,31 @@ function formatDate(value: string | Date | null | undefined) {
   return value.slice(0, 10);
 }
 
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+const FILE_KIND_LABELS: Record<string, string> = {
+  ab1: "AB1",
+  seq: "SEQ",
+  fasta: "FASTA",
+  pdf: "PDF",
+  txt: "TXT",
+  zip: "ZIP",
+  qc_report: "QC",
+};
+
 export default define.page<typeof handler>(({ data }) => {
-  const { order, items, samples } = data;
+  const { order, items, samples, reactions: resultReactions } = data;
+  const hasResults = resultReactions.some((r) => r.results.length > 0);
+
+  // Build lookup: "orderItemId:reactionIndex" → reaction
+  const reactionMap = new Map<string, typeof resultReactions[number]>();
+  for (const r of resultReactions) {
+    reactionMap.set(`${r.orderItemId}:${r.reactionIndex}`, r);
+  }
 
   return (
     <div>
@@ -119,6 +165,10 @@ export default define.page<typeof handler>(({ data }) => {
               下单日期：{formatDate(order.order_date)}
             </p>
           )}
+        </div>
+        <div style="display: flex; align-items: center; gap: 0.5rem;">
+          {order.status === "draft" && <OrderDeleteButton orderId={order.id} />}
+          <StatusBadge status={order.status} size="md" />
         </div>
       </div>
 
@@ -158,6 +208,41 @@ export default define.page<typeof handler>(({ data }) => {
             {order.completed_date && (
               <InfoRow
                 label="完成日期"
+                value={formatDate(order.completed_date)}
+              />
+            )}
+          </div>
+        </div>
+
+        <div class="sams-section-card">
+          <div class="sams-section-header">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 16 14" />
+            </svg>
+            <span>时间线</span>
+          </div>
+          <div class="sams-section-body">
+            <InfoRow
+              label="创建"
+              value={formatDate(order.created_at)}
+            />
+            <InfoRow
+              label="更新"
+              value={formatDate(order.updated_at)}
+            />
+            {order.completed_date && (
+              <InfoRow
+                label="完成"
                 value={formatDate(order.completed_date)}
               />
             )}
@@ -259,6 +344,7 @@ export default define.page<typeof handler>(({ data }) => {
                       <th>引物类型</th>
                       <th>引物名称</th>
                       <th>引物序列</th>
+                      <th style="text-align: right;">操作</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -276,12 +362,157 @@ export default define.page<typeof handler>(({ data }) => {
                         <td class="sams-mono">
                           {reaction.primerSequence ?? "—"}
                         </td>
+                        <td style="text-align: right;">
+                          {(() => {
+                            const dbReaction = reactionMap.get(
+                              `${item.id}:${index}`,
+                            );
+                            if (
+                              dbReaction && dbReaction.results.length > 0
+                            ) {
+                              return (
+                                <a
+                                  href={`/api/v1/portal/results/${
+                                    dbReaction.results[0].id
+                                  }/download`}
+                                  f-client-nav={false}
+                                  class="sams-btn sams-btn-sm"
+                                  style="text-decoration: none;"
+                                >
+                                  下载
+                                </a>
+                              );
+                            }
+                            return (
+                              <span style="color: var(--muted); font-size: 0.82rem;">
+                                —
+                              </span>
+                            );
+                          })()}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               );
             })}
+          </div>
+        </div>
+      )}
+
+      {hasResults && (
+        <div class="sams-section-card" style="margin-bottom: 1.25rem;">
+          <div class="sams-section-header">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            <span>测序结果</span>
+          </div>
+          <div class="sams-section-body">
+            {/* Download All button */}
+            <div style="margin-bottom: 1rem; display: flex; justify-content: flex-end;">
+              <a
+                href={`/api/v1/portal/orders/${order.id}/results/download-all`}
+                f-client-nav={false}
+                class="sams-btn sams-btn-sm"
+                style="text-decoration: none;"
+              >
+                下载全部 (ZIP)
+              </a>
+            </div>
+
+            {/* Results grouped by sample */}
+            {resultReactions
+              .filter((r) =>
+                r.results.length > 0
+              )
+              .reduce(
+                (
+                  groups: {
+                    sampleName: string;
+                    reactions: typeof resultReactions;
+                  }[],
+                  reaction,
+                ) => {
+                  const last = groups[groups.length - 1];
+                  if (last && last.sampleName === reaction.sampleName) {
+                    last.reactions.push(reaction);
+                  } else {
+                    groups.push({
+                      sampleName: reaction.sampleName,
+                      reactions: [reaction],
+                    });
+                  }
+                  return groups;
+                },
+                [],
+              )
+              .map((group) => (
+                <div key={group.sampleName} style="margin-bottom: 1.25rem;">
+                  <div style="font-weight: 600; font-size: 0.85rem; margin-bottom: 0.5rem; color: var(--muted);">
+                    样品: {group.sampleName}
+                  </div>
+                  <table class="sams-table">
+                    <thead>
+                      <tr>
+                        <th>引物</th>
+                        <th>文件类型</th>
+                        <th>文件名</th>
+                        <th style="text-align: right;">大小</th>
+                        <th>上传日期</th>
+                        <th style="text-align: right;">操作</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {group.reactions.map((reaction) =>
+                        reaction.results.map((result) => (
+                          <tr key={result.id}>
+                            <td style="font-weight: 500;">
+                              {reaction.primerName}
+                            </td>
+                            <td>
+                              <span style="background: var(--accent, #3b82f6); color: white; padding: 0.15rem 0.4rem; border-radius: 0.25rem; font-size: 0.72rem; font-weight: 600;">
+                                {FILE_KIND_LABELS[result.fileKind] ??
+                                  result.fileKind.toUpperCase()}
+                              </span>
+                            </td>
+                            <td style="font-size: 0.82rem;">
+                              {result.originalFilename}
+                            </td>
+                            <td style="text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; color: var(--muted);">
+                              {formatFileSize(result.fileSizeBytes)}
+                            </td>
+                            <td style="color: var(--muted); font-size: 0.82rem;">
+                              {formatDate(result.uploadedAt)}
+                            </td>
+                            <td style="text-align: right;">
+                              <a
+                                href={`/api/v1/portal/results/${result.id}/download`}
+                                f-client-nav={false}
+                                class="sams-btn sams-btn-sm"
+                                style="text-decoration: none;"
+                              >
+                                下载
+                              </a>
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              ))}
           </div>
         </div>
       )}
@@ -338,13 +569,12 @@ export default define.page<typeof handler>(({ data }) => {
                 {samples.map((s) => (
                   <tr key={s.id}>
                     <td>
-                      <a
-                        href={`/portal/my-samples/${s.id}`}
+                      <span
                         class="sams-mono"
-                        style="color: var(--accent); font-weight: 500;"
+                        style="font-weight: 500;"
                       >
                         {s.barcode}
-                      </a>
+                      </span>
                     </td>
                     <td style="font-weight: 500;">{s.sample_name}</td>
                     <td style="color: var(--muted);">{s.sample_type}</td>

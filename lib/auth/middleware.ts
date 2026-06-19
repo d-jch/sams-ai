@@ -25,7 +25,7 @@ function parseCookies(header: string): Map<string, string> {
   return map;
 }
 
-function getSessionId(req: Request): string | undefined {
+export function getSessionId(req: Request): string | undefined {
   const header = req.headers.get("cookie") ?? "";
   return parseCookies(header).get(SESSION_COOKIE);
 }

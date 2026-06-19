@@ -1,10 +1,12 @@
 import { page } from "fresh";
+import { Head } from "fresh/runtime";
 import { define } from "../../../../utils.ts";
 import {
   getCustodyChain,
   getSampleById,
 } from "../../../../lib/domain/sample.ts";
 import { StatusBadge } from "../../../../components/StatusBadge.tsx";
+import BarcodePrint from "../../../../islands/BarcodePrint.tsx";
 
 export const handler = define.handlers({
   async GET(ctx) {
@@ -21,6 +23,9 @@ export default define.page<typeof handler>(({ data }) => {
 
   return (
     <div>
+      <Head>
+        <title>{sample.sampleCode} - SAMS</title>
+      </Head>
       {/* Page header */}
       <div class="sams-page-header">
         <div>
@@ -31,6 +36,14 @@ export default define.page<typeof handler>(({ data }) => {
           </p>
         </div>
         <div style="display: flex; gap: 0.5rem;">
+          <BarcodePrint
+            items={[{
+              barcode: sample.barcode,
+              sampleCode: sample.sampleCode,
+              sampleName: sample.sampleName,
+            }]}
+            buttonLabel="打印标签"
+          />
           <a
             href={`/samples/${sample.id}/chain`}
             class="sams-btn sams-btn-ghost"
@@ -104,6 +117,11 @@ export default define.page<typeof handler>(({ data }) => {
                 <span class="sams-info-key">客户</span>
                 <span class="sams-info-value">
                   {sample.customer?.name ?? "—"}
+                  {sample.customer?.contactName && (
+                    <span style="color: var(--muted);">
+                      · {sample.customer.contactName}
+                    </span>
+                  )}
                 </span>
               </div>
               <div class="sams-info-row">

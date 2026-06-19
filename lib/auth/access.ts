@@ -13,14 +13,17 @@ export const dashboardDestinations = [
 export function getAuthenticatedHome(
   permissions: string[],
 ): string | null {
+  // Dashboard users (staff) take priority over portal
+  const destination = dashboardDestinations.find(({ permission }) =>
+    hasPermission(permissions, permission)
+  );
+  if (destination) return destination.prefix;
+
   if (hasPermission(permissions, "portal:read")) {
     return "/portal";
   }
 
-  const destination = dashboardDestinations.find(({ permission }) =>
-    hasPermission(permissions, permission)
-  );
-  return destination?.prefix ?? null;
+  return null;
 }
 
 export function canAccessDashboardPath(

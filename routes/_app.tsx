@@ -1,5 +1,5 @@
 import { define } from "../utils.ts";
-import { Head } from "fresh/runtime";
+import { Partial } from "fresh/runtime";
 
 export default define.page(function App({ Component }) {
   return (
@@ -54,12 +54,12 @@ export default define.page(function App({ Component }) {
           href="/apple-touch-icon.png"
         />
         <link rel="manifest" href="/site.webmanifest" />
-        <Head>
-          <title>SAMS - 测序实验室管理系统</title>
-        </Head>
+        <title>SAMS - 测序实验室管理系统</title>
       </head>
-      <body>
-        <Component />
+      <body f-client-nav f-view-transition>
+        <Partial name="body">
+          <Component />
+        </Partial>
       </body>
     </html>
   );

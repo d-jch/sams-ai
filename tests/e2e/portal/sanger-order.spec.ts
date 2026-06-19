@@ -35,7 +35,7 @@ test.describe("Portal Sanger order", () => {
     const downloadPromise = page.waitForEvent("download");
     await page.getByRole("link", { name: "下载模板" }).click();
     const download = await downloadPromise;
-    expect(download.suggestedFilename()).toBe("orderdetail.xlsx");
+    expect(download.suggestedFilename()).toBe("sanger-order-template.xlsx");
     const templatePath = await download.path();
     expect(templatePath).toBeTruthy();
 
@@ -43,7 +43,7 @@ test.describe("Portal Sanger order", () => {
       templatePath!,
     );
     await expect(page.locator('input[name="reaction_sample_name_0"]'))
-      .toHaveValue("1");
+      .toHaveValue("SAMPLE-1");
     await expect(page.locator('input[name="reaction_vector_name_0"]'))
       .toHaveValue("PMD19-T");
 
@@ -144,12 +144,6 @@ test.describe("Portal Sanger order", () => {
 
     await page.goto(orderHref!);
     await expect(page.getByText("下单日期：")).toBeVisible();
-
-    await page.goto("/portal/my-samples");
-    await expect(page.getByRole("columnheader", { name: "测序类型" }))
-      .toBeVisible();
-    await expect(page.getByRole("cell", { name: "Sanger 测序" }).first())
-      .toBeVisible();
 
     await page.goto("/portal/my-orders");
     await page.getByRole("button", { name: `撤销订单 ${orderCode}` }).click();

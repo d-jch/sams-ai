@@ -1,21 +1,99 @@
-import { App, csrf, HttpError, staticFiles } from "fresh";
+import { App, csp, csrf, HttpError, staticFiles, trailingSlashes } from "fresh";
 import { define, type State } from "./utils.ts";
 import { AppError } from "./lib/errors.ts";
 import { checkDatabase } from "./lib/db/pool.ts";
+import { csrfOriginsForEnv, freshCspDirectives } from "./lib/http/security.ts";
 
 export const app = new App<State>();
 
+// --- Error handlers (registered first, wrap the entire middleware chain) ---
+
+app.onError(
+  "/api",
+  define.middleware((ctx) => {
+    const err = ctx.error;
+    const requestId = ctx.state.requestId ?? "unknown";
+
+    if (err instanceof Response) return err;
+
+    if (err instanceof HttpError) {
+      return Response.json(
+        { error: { code: "HTTP_ERROR", message: err.message, requestId } },
+        { status: err.status },
+      );
+    }
+
+    if (err instanceof AppError) {
+      return Response.json(
+        {
+          error: {
+            code: err.code,
+            message: err.message,
+            details: err.details,
+            requestId,
+          },
+        },
+        { status: err.status },
+      );
+    }
+
+    return Response.json(
+      {
+        error: {
+          code: "INTERNAL",
+          message: "Internal server error",
+          requestId,
+        },
+      },
+      { status: 500 },
+    );
+  }),
+);
+
+app.onError(
+  "*",
+  define.middleware((ctx) => {
+    const err = ctx.error;
+
+    if (err instanceof Response) return err;
+
+    if (err instanceof HttpError) {
+      return new Response(err.message || String(err.status), {
+        status: err.status,
+      });
+    }
+
+    if (err instanceof AppError) {
+      return new Response(`${err.code}: ${err.message}`, {
+        status: err.status,
+      });
+    }
+
+    return new Response("Internal server error", { status: 500 });
+  }),
+);
+
+app.notFound(
+  define.middleware((ctx) => {
+    const isApi = ctx.url.pathname.startsWith("/api/");
+    if (isApi) {
+      return Response.json(
+        { error: { code: "NOT_FOUND", message: "Not found" } },
+        { status: 404 },
+      );
+    }
+    return new Response("Not Found", { status: 404 });
+  }),
+);
+
+// --- Middleware ---
+
 app.use(staticFiles());
-const isDev = Deno.env.get("DENO_ENV") !== "production";
+app.use(trailingSlashes("never"));
+app.use(csp({ csp: freshCspDirectives() }));
 app.use(
   csrf({
-    origin: isDev
-      ? [
-        "http://localhost:5173",
-        "http://localhost:5174",
-        "http://localhost:8000",
-      ]
-      : [],
+    origin: csrfOriginsForEnv(),
   }),
 );
 
@@ -35,45 +113,14 @@ app.use(define.middleware(async (ctx) => {
     );
     return response;
   } catch (err) {
-    console.error(`[ERROR] ${requestId}:`, err);
-    if (err instanceof Response) return err;
-
-    if (err instanceof HttpError) {
-      return new Response(err.message || String(err.status), {
-        status: err.status,
-      });
-    }
-
-    if (err instanceof AppError) {
-      const isApi = ctx.url.pathname.startsWith("/api/");
-      if (isApi) {
-        return Response.json(
-          {
-            error: {
-              code: err.code,
-              message: err.message,
-              details: err.details,
-              requestId,
-            },
-          },
-          { status: err.status },
-        );
-      }
-      return new Response(`${err.code}: ${err.message}`, {
-        status: err.status,
-      });
-    }
-
-    return Response.json(
-      {
-        error: {
-          code: "INTERNAL",
-          message: "Internal server error",
-          requestId,
-        },
-      },
-      { status: 500 },
+    const duration = performance.now() - start;
+    console.error(
+      `[ERROR] ${ctx.req.method} ${ctx.url.pathname} ${
+        duration.toFixed(1)
+      }ms ${requestId}:`,
+      err,
     );
+    throw err;
   }
 }));
 

@@ -3,5 +3,5 @@ import { fresh } from "@fresh/plugin-vite";
 import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
-  plugins: [tailwindcss(), fresh()],
+  plugins: [fresh(), tailwindcss()],
 });

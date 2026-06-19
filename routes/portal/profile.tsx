@@ -1,4 +1,5 @@
 import { page } from "fresh";
+import { Head } from "fresh/runtime";
 import { define } from "../../utils.ts";
 import { execute, queryOne } from "../../lib/db/query.ts";
 
@@ -88,6 +89,9 @@ export default define.page<typeof handler>(({ data }) => {
 
   return (
     <div>
+      <Head>
+        <title>个人信息 - SAMS</title>
+      </Head>
       <div class="sams-page-header">
         <div>
           <div class="sams-eyebrow">profile settings</div>

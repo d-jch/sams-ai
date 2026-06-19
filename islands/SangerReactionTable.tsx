@@ -349,9 +349,9 @@ export default function SangerReactionTable(
           />
         </label>
         <a
-          href="/orderdetail.xlsx"
+          href="/portal/my-orders/sanger-template.xlsx"
+          f-client-nav={false}
           class="sams-btn sams-btn-ghost"
-          download="orderdetail.xlsx"
         >
           下载模板
         </a>
@@ -532,7 +532,7 @@ export default function SangerReactionTable(
                     class="sams-btn sams-btn-danger"
                     aria-label={`删除反应 ${index + 1}`}
                     onClick={() => deleteRow(index)}
-                    disabled={rows.length === 1}
+                    disabled={rows.length === 1 && !isSangerReactionActive(row)}
                   >
                     删除
                   </button>

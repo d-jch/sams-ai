@@ -72,7 +72,12 @@ export interface Sample {
 
 export interface SampleWithRelations extends Sample {
   sampleType?: { id: number; name: string; category: string };
-  customer?: { id: string; name: string; customerCode: string };
+  customer?: {
+    id: string;
+    name: string;
+    customerCode: string;
+    contactName: string | null;
+  };
   storageLocation?: { id: string; locationCode: string; name: string };
   parent?: { id: string; sampleCode: string; barcode: string };
   children?: Sample[];
@@ -108,7 +113,12 @@ export interface Order {
 }
 
 export interface OrderWithRelations extends Order {
-  customer?: { id: string; name: string; customerCode: string };
+  customer?: {
+    id: string;
+    name: string;
+    customerCode: string;
+    contactName: string | null;
+  };
   items?: OrderItem[];
 }
 

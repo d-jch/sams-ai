@@ -1,4 +1,5 @@
 import { page } from "fresh";
+import { Head } from "fresh/runtime";
 import { define } from "../../utils.ts";
 import { query, queryOne } from "../../lib/db/query.ts";
 import { StatusBadge } from "../../components/StatusBadge.tsx";
@@ -25,7 +26,6 @@ type CustomerPortalData = {
   }[];
   todos: {
     draft_orders: string;
-    quoted_orders: string;
     active_without_samples: string;
     completed_orders: string;
   } | null;
@@ -102,7 +102,6 @@ export const handler = define.handlers({
     const todos = await queryOne<CustomerPortalData["todos"]>`
       SELECT
         COUNT(*) FILTER (WHERE o.status = 'draft')::text AS draft_orders,
-        COUNT(*) FILTER (WHERE o.status = 'quoted')::text AS quoted_orders,
         COUNT(*) FILTER (
           WHERE o.status IN ('confirmed', 'in_progress')
           AND NOT EXISTS (
@@ -123,39 +122,20 @@ export const handler = define.handlers({
 
 export default define.page<typeof handler>(({ data }) => {
   const { customer, stats, recentOrders, todos } = data;
-  const totalOrders = Number(stats?.total_orders ?? 0);
-  const activeOrders = Number(stats?.active_orders ?? 0);
-  const totalSamples = Number(stats?.total_samples ?? 0);
-  const activeRate = totalOrders > 0
-    ? Math.round(activeOrders / totalOrders * 100)
-    : 0;
-  const samplesPerOrder = totalOrders > 0
-    ? (totalSamples / totalOrders).toFixed(1)
-    : "0.0";
-  const currentOrder = recentOrders.find((order) =>
-    ["confirmed", "in_progress"].includes(order.status)
-  ) ?? recentOrders[0];
 
   const todoItems = [
     {
-      title: "待确认报价",
-      count: todos?.quoted_orders ?? "0",
-      desc: "查看订单报价并确认服务内容",
-      href: "/portal/my-orders",
-      color: "var(--warning)",
-    },
-    {
-      title: "待完善订单",
+      title: "待提交订单",
       count: todos?.draft_orders ?? "0",
-      desc: "补充服务项目与联系人信息",
+      desc: "补充信息后提交订单",
       href: "/portal/my-orders",
       color: "var(--muted)",
     },
     {
-      title: "待寄送样本",
+      title: "待接收样本",
       count: todos?.active_without_samples ?? "0",
-      desc: "已确认但尚未登记样本的订单",
-      href: "/portal/my-samples",
+      desc: "已确认但实验室尚未接收样本的订单",
+      href: "/portal/my-orders",
       color: "var(--accent)",
     },
     {
@@ -169,6 +149,9 @@ export default define.page<typeof handler>(({ data }) => {
 
   return (
     <div class="sams-portal-dashboard">
+      <Head>
+        <title>客户门户 - SAMS</title>
+      </Head>
       {!customer
         ? (
           <div class="sams-section-card">
@@ -195,18 +178,65 @@ export default define.page<typeof handler>(({ data }) => {
         )
         : (
           <>
-            <div class="sams-overview-grid">
-              <div class="sams-stat-card">
-                <div
-                  class="sams-stat-icon"
-                  style="background: rgba(14, 165, 233, 0.1);"
-                >
+            {/* ── Welcome ── */}
+            <div class="sams-portal-welcome">
+              <h1 class="sams-portal-welcome-title">
+                {customer.name}
+              </h1>
+              <span class="sams-portal-welcome-code">
+                {customer.customer_code}
+              </span>
+            </div>
+
+            {/* ── Action Row: todo + quick stats ── */}
+            <div class="sams-portal-action-row">
+              {todoItems.filter((item) => Number(item.count) > 0).map(
+                (item) => (
+                  <a
+                    href={item.href}
+                    class="sams-portal-action-card"
+                    style={`--action-color: ${item.color};`}
+                  >
+                    <span class="sams-portal-action-count">
+                      {item.count}
+                    </span>
+                    <span class="sams-portal-action-label">
+                      {item.title}
+                    </span>
+                  </a>
+                ),
+              )}
+            </div>
+
+            {/* ── Stats bar ── */}
+            <div class="sams-portal-stats-bar">
+              <span>
+                <strong>{stats?.total_orders ?? "0"}</strong> 全部订单
+              </span>
+              <span class="sams-portal-stats-sep" />
+              <span>
+                <strong>{stats?.active_orders ?? "0"}</strong> 进行中
+              </span>
+              <span class="sams-portal-stats-sep" />
+              <span>
+                <strong>{stats?.completed_orders ?? "0"}</strong> 已完成
+              </span>
+              <span class="sams-portal-stats-sep" />
+              <span>
+                <strong>{stats?.total_samples ?? "0"}</strong> 样本总数
+              </span>
+            </div>
+
+            {/* ── Main: orders + sidebar ── */}
+            <div class="sams-dashboard-main">
+              <div class="sams-section-card">
+                <div class="sams-section-header">
                   <svg
-                    width="20"
-                    height="20"
+                    width="16"
+                    height="16"
                     viewBox="0 0 24 24"
                     fill="none"
-                    stroke="var(--accent)"
+                    stroke="currentColor"
                     stroke-width="2"
                     stroke-linecap="round"
                     stroke-linejoin="round"
@@ -215,198 +245,53 @@ export default define.page<typeof handler>(({ data }) => {
                     <line x1="3" y1="6" x2="21" y2="6" />
                     <path d="M16 10a4 4 0 0 1-8 0" />
                   </svg>
+                  <span>最近订单</span>
                 </div>
-                <div class="sams-stat-info">
-                  <div class="sams-stat-label">全部订单</div>
-                  <div class="sams-stat-value" style="color: var(--accent);">
-                    {stats?.total_orders ?? "0"}
-                  </div>
-                </div>
-              </div>
-
-              <div class="sams-stat-card">
-                <div
-                  class="sams-stat-icon"
-                  style="background: rgba(251, 191, 36, 0.1);"
-                >
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="#fbbf24"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <circle cx="12" cy="12" r="10" />
-                    <polyline points="12 6 12 12 16 14" />
-                  </svg>
-                </div>
-                <div class="sams-stat-info">
-                  <div class="sams-stat-label">进行中</div>
-                  <div class="sams-stat-value" style="color: #fbbf24;">
-                    {stats?.active_orders ?? "0"}
-                  </div>
-                </div>
-              </div>
-
-              <div class="sams-stat-card">
-                <div
-                  class="sams-stat-icon"
-                  style="background: rgba(74, 222, 128, 0.1);"
-                >
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="#4ade80"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
-                </div>
-                <div class="sams-stat-info">
-                  <div class="sams-stat-label">已完成</div>
-                  <div class="sams-stat-value" style="color: #4ade80;">
-                    {stats?.completed_orders ?? "0"}
-                  </div>
-                </div>
-              </div>
-
-              <div class="sams-stat-card">
-                <div
-                  class="sams-stat-icon"
-                  style="background: rgba(168, 85, 247, 0.1);"
-                >
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="#a855f7"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2" />
-                    <path d="M8.5 2h7" />
-                    <path d="M7 16h10" />
-                  </svg>
-                </div>
-                <div class="sams-stat-info">
-                  <div class="sams-stat-label">样本总数</div>
-                  <div class="sams-stat-value" style="color: #a855f7;">
-                    {stats?.total_samples ?? "0"}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="sams-dashboard-main">
-              <div class="sams-dashboard-stack">
-                <div class="sams-section-card">
-                  <div class="sams-section-header">
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    >
-                      <path d="M3 3v18h18" />
-                      <path d="m19 9-5 5-4-4-3 3" />
-                    </svg>
-                    <span>订单概况</span>
-                  </div>
-                  <div class="sams-insight-grid">
-                    <div class="sams-insight-item">
-                      <span>进行中占比</span>
-                      <strong>{activeRate}%</strong>
-                    </div>
-                    <div class="sams-insight-item">
-                      <span>平均样本/订单</span>
-                      <strong>{samplesPerOrder}</strong>
-                    </div>
-                    <div class="sams-insight-item">
-                      <span>最近更新</span>
-                      <strong>
-                        {formatDate(recentOrders[0]?.updated_at) ?? "暂无"}
-                      </strong>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="sams-section-card">
-                  <div class="sams-section-header">
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    >
-                      <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
-                      <line x1="3" y1="6" x2="21" y2="6" />
-                      <path d="M16 10a4 4 0 0 1-8 0" />
-                    </svg>
-                    <span>最近订单</span>
-                  </div>
-                  {recentOrders.length === 0
-                    ? (
-                      <div class="sams-portal-empty">
-                        <div class="sams-portal-empty-title">暂无订单记录</div>
-                        <div class="sams-portal-empty-desc">
-                          提交订单后，最新进度会显示在这里。
-                        </div>
+                {recentOrders.length === 0
+                  ? (
+                    <div class="sams-portal-empty">
+                      <div class="sams-portal-empty-title">暂无订单记录</div>
+                      <div class="sams-portal-empty-desc">
+                        提交订单后，最新进度会显示在这里。
                       </div>
-                    )
-                    : (
-                      <div class="sams-dashboard-list">
-                        {recentOrders.map((order) => (
-                          <a
-                            key={order.id}
-                            href={`/portal/my-orders/${order.id}`}
-                            class="sams-order-row"
-                          >
-                            <div>
-                              <div class="sams-order-title">
-                                {order.order_code}
-                              </div>
-                              <div class="sams-order-meta">
-                                {formatDate(order.order_date) ?? "—"} 下单
-                              </div>
+                    </div>
+                  )
+                  : (
+                    <div class="sams-dashboard-list">
+                      {recentOrders.map((order) => (
+                        <a
+                          key={order.id}
+                          href={`/portal/my-orders/${order.id}`}
+                          class="sams-order-row"
+                        >
+                          <div>
+                            <div class="sams-order-title">
+                              {order.order_code}
                             </div>
-                            <div>
-                              <div class="sams-order-title">
-                                {order.first_service}
-                              </div>
-                              <div class="sams-order-meta">
-                                {order.item_count} 项服务 / {order.sample_count}
-                                {" "}
-                                个样本
-                              </div>
-                            </div>
-                            <StatusBadge status={order.status} />
                             <div class="sams-order-meta">
-                              {order.due_date
-                                ? `交期 ${formatDate(order.due_date)}`
-                                : "未设置交期"}
+                              {formatDate(order.order_date) ?? "—"} 下单
                             </div>
-                          </a>
-                        ))}
-                      </div>
-                    )}
-                </div>
+                          </div>
+                          <div>
+                            <div class="sams-order-title">
+                              {order.first_service}
+                            </div>
+                            <div class="sams-order-meta">
+                              {order.item_count} 项服务 / {order.sample_count}
+                              {" "}
+                              个样本
+                            </div>
+                          </div>
+                          <StatusBadge status={order.status} />
+                          <div class="sams-order-meta">
+                            {order.due_date
+                              ? `交期 ${formatDate(order.due_date)}`
+                              : "未设置交期"}
+                          </div>
+                        </a>
+                      ))}
+                    </div>
+                  )}
               </div>
 
               <div class="sams-dashboard-stack">
@@ -447,65 +332,6 @@ export default define.page<typeof handler>(({ data }) => {
                       </a>
                     ))}
                   </div>
-                </div>
-
-                <div class="sams-section-card">
-                  <div class="sams-section-header">
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    >
-                      <path d="M12 2v20" />
-                      <path d="m17 5-5-3-5 3" />
-                      <path d="m17 19-5 3-5-3" />
-                      <path d="M2 12h20" />
-                      <path d="m5 7-3 5 3 5" />
-                      <path d="m19 7 3 5-3 5" />
-                    </svg>
-                    <span>当前进度</span>
-                  </div>
-                  {currentOrder
-                    ? (
-                      <a
-                        href={`/portal/my-orders/${currentOrder.id}`}
-                        class="sams-progress-panel"
-                      >
-                        <div class="sams-progress-title">
-                          {currentOrder.order_code}
-                        </div>
-                        <div class="sams-progress-service">
-                          {currentOrder.first_service}
-                        </div>
-                        <div class="sams-progress-track">
-                          {["draft", "confirmed", "in_progress", "completed"]
-                            .map((step) => (
-                              <span
-                                class={`sams-progress-dot ${
-                                  currentOrder.status === step ? "active" : ""
-                                }`}
-                              />
-                            ))}
-                        </div>
-                        <div class="sams-order-meta">
-                          最近更新{" "}
-                          {formatDate(currentOrder.updated_at) ?? "暂无"}
-                        </div>
-                      </a>
-                    )
-                    : (
-                      <div class="sams-section-body">
-                        <div class="sams-portal-empty-title">暂无进度</div>
-                        <div class="sams-portal-empty-desc">
-                          提交订单后会显示当前订单阶段。
-                        </div>
-                      </div>
-                    )}
                 </div>
 
                 <div class="sams-section-card">

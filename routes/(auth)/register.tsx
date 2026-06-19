@@ -1,4 +1,5 @@
 import { page } from "fresh";
+import { Head } from "fresh/runtime";
 import { define } from "../../utils.ts";
 import { queryOne } from "../../lib/db/query.ts";
 import { hashPassword } from "../../lib/auth/password.ts";
@@ -127,13 +128,16 @@ export const handler = define.handlers({
       changes: { email, companyName },
     });
 
-    return ctx.redirect("/login");
+    return ctx.redirect("/login", 303);
   },
 });
 
 export default define.page<typeof handler>(({ data }) => {
   return (
     <div class="sams-auth-page">
+      <Head>
+        <title>客户注册 - SAMS</title>
+      </Head>
       <div class="sams-auth-card">
         {/* Logo */}
         <div style="text-align: center; margin-bottom: 1.75rem;">

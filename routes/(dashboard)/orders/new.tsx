@@ -35,7 +35,7 @@ export const handler = define.handlers({
             : undefined,
         }],
       }, ctx.state.user!.id);
-      return ctx.redirect(`/orders/${order.id}`);
+      return ctx.redirect(`/orders/${order.id}`, 303);
     } catch (err) {
       const customers = await query<
         { id: string; name: string; customer_code: string }

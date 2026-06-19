@@ -8,6 +8,7 @@
     "migrate": "deno run -A ./lib/db/migrations/runner.ts up",
     "migrate:status": "deno run -A ./lib/db/migrations/runner.ts status",
     "seed": "deno run -A ./lib/db/seed.ts",
+    "create-user": "deno run -A ./lib/db/create-user.ts",
     "test": "deno test -A",
     "test:integration": "deno test -A tests/integration",
     "e2e": "node node_modules/@playwright/test/cli.js test",
@@ -34,7 +35,9 @@
     "vite": "npm:vite@^7.1.3",
     "@playwright/test": "npm:@playwright/test@^1.52.0",
     "@db/postgres": "jsr:@db/postgres@^0.19",
-    "jose": "npm:jose@^5.9.0"
+    "jose": "npm:jose@^5.9.0",
+    "@aws-sdk/client-s3": "npm:@aws-sdk/client-s3@^3",
+    "@aws-sdk/s3-request-presigner": "npm:@aws-sdk/s3-request-presigner@^3"
   },
   "compilerOptions": {
     "lib": ["dom", "dom.asynciterable", "dom.iterable", "deno.ns"],
