@@ -5,6 +5,11 @@ import { ConflictError, NotFoundError, ValidationError } from "../errors.ts";
 import { hasResultsForOrder } from "./result.ts";
 import { logAudit } from "../audit.ts";
 import {
+  getActiveServiceVersionByCode,
+  getPortalServiceByCode,
+} from "./service.ts";
+import { createLabTask } from "./lab.ts";
+import {
   filterActiveSangerReactions,
   SANGER_SAMPLE_NAME_REGEX,
   type SangerReactionInput,
@@ -27,6 +32,13 @@ type PortalSangerOrderInput = {
   notes?: string;
   status?: "draft" | "submitted";
   reactions: PortalSangerReactionInput[];
+};
+
+type PortalServiceRequestInput = {
+  serviceCode: string;
+  projectName: string;
+  sampleCount: number;
+  requirements: string;
 };
 
 function validatePortalSangerReactions(
@@ -121,8 +133,12 @@ async function replacePortalOrderChildren(
   const sequencingConfig = {
     category: "first_generation",
     serviceType: "sanger",
+    serviceCode: "sanger_sequencing",
     reactions,
   };
+  const activeService = await getActiveServiceVersionByCode(
+    "sanger_sequencing",
+  );
   const sampleNames = Array.from(
     new Set(
       reactions
@@ -164,12 +180,16 @@ async function replacePortalOrderChildren(
   });
   await client.queryObject({
     text: `INSERT INTO order_items (
-        order_id, line_number, service_type, service_name,
+        order_id, line_number, service_id, service_version_id, service_code,
+        service_type, service_name,
         description, quantity, sequencing_config, status
       )
-      VALUES ($1, 1, 'sanger', 'Sanger 测序', $2, $3, $4::jsonb, 'pending')`,
+      VALUES ($1, 1, $2, $3, $4, 'sanger', 'Sanger 测序', $5, $6, $7::jsonb, 'pending')`,
     args: [
       orderId,
+      activeService?.serviceId ?? null,
+      activeService?.serviceVersionId ?? null,
+      "sanger_sequencing",
       notes ?? null,
       reactions.length,
       JSON.stringify(sequencingConfig),
@@ -272,6 +292,9 @@ function rowToOrderItem(row: any): OrderItem {
     id: row.id,
     orderId: row.order_id,
     lineNumber: row.line_number,
+    serviceId: row.service_id,
+    serviceVersionId: row.service_version_id,
+    serviceCode: row.service_code,
     serviceType: row.service_type,
     serviceName: row.service_name,
     description: row.description,
@@ -440,8 +463,11 @@ export async function createOrder(
         const item = input.items[i];
         const totalPrice = (item.unitPrice ?? 0) * (item.quantity ?? 1);
         await client.queryObject(
-          `INSERT INTO order_items (order_id, line_number, service_type, service_name, description, quantity, unit_price, total_price, sequencing_config)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+          `INSERT INTO order_items (
+             order_id, line_number, service_code, service_type, service_name,
+             description, quantity, unit_price, total_price, sequencing_config
+           )
+           VALUES ($1, $2, $3, $3, $4, $5, $6, $7, $8, $9)`,
           [
             order.id,
             i + 1,
@@ -529,6 +555,123 @@ export async function createPortalSangerOrderWithSamples(
     });
 
     return order;
+  });
+
+  return rowToOrder(row);
+}
+
+export async function createPortalServiceRequest(
+  input: PortalServiceRequestInput,
+  userId: string,
+): Promise<Order> {
+  const service = await getPortalServiceByCode(input.serviceCode);
+  const activeService = await getActiveServiceVersionByCode(input.serviceCode);
+  if (!activeService || !service.activeVersion) {
+    throw new ValidationError("Selected service is not available");
+  }
+  if (service.generation === "sanger") {
+    throw new ValidationError("Sanger service must use the Sanger order form");
+  }
+  if (!input.projectName.trim()) {
+    throw new ValidationError("Project name is required");
+  }
+  if (!Number.isInteger(input.sampleCount) || input.sampleCount < 1) {
+    throw new ValidationError("Sample count must be at least 1");
+  }
+  if (!input.requirements.trim()) {
+    throw new ValidationError("Requirements are required");
+  }
+
+  const customer = await getPortalCustomer(userId);
+  const codeRow = await queryOne<{ code: string }>`
+    SELECT 'ORD-' || TO_CHAR(now(), 'YYYYMMDD') || '-' || LPAD(nextval('order_code_seq')::text, 4, '0') as code
+  `;
+  const orderCode = codeRow!.code;
+  const orderDate = new Date().toISOString().slice(0, 10);
+  const sequencingConfig = {
+    requestType: "service_request",
+    serviceCode: service.serviceCode,
+    serviceVersion: service.activeVersion.version,
+    generation: service.generation,
+    projectName: input.projectName.trim(),
+    sampleCount: input.sampleCount,
+    requirements: input.requirements.trim(),
+    requiresQuote: service.requiresQuote,
+    requiresStaffReview: service.requiresStaffReview,
+  };
+  const dueDate = service.defaultTatDays
+    ? new Date(Date.now() + service.defaultTatDays * 24 * 60 * 60 * 1000)
+      .toISOString()
+      .slice(0, 10)
+    : null;
+
+  const { order: row, orderItemId } = await withTransaction(async (client) => {
+    // deno-lint-ignore no-explicit-any
+    const orderResult = await client.queryObject<any>({
+      text: `INSERT INTO orders (
+          order_code, customer_id, status, priority, order_date, due_date,
+          contact_name, contact_email, contact_phone,
+          delivery_method, notes, quote_notes, created_by, updated_by, metadata
+        )
+        VALUES ($1, $2, 'submitted', 'normal', $3, $4, $5, $6, $7, 'portal', $8, $9, $10, $10, $11::jsonb)
+        RETURNING *`,
+      args: [
+        orderCode,
+        customer.id,
+        orderDate,
+        dueDate,
+        customer.contact_name,
+        customer.contact_email,
+        customer.contact_phone,
+        input.requirements.trim(),
+        service.requiresQuote
+          ? "Customer service request requires quote"
+          : null,
+        userId,
+        JSON.stringify({
+          portalSubmitted: true,
+          serviceRequest: true,
+          serviceCode: service.serviceCode,
+        }),
+      ],
+    });
+    const order = orderResult.rows[0];
+
+    const itemResult = await client.queryObject<{ id: string }>({
+      text: `INSERT INTO order_items (
+          order_id, line_number, service_id, service_version_id, service_code,
+          service_type, service_name, description, quantity, sequencing_config, status
+        )
+        VALUES ($1, 1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, 'pending')
+        RETURNING id`,
+      args: [
+        order.id,
+        activeService.serviceId,
+        activeService.serviceVersionId,
+        service.serviceCode,
+        service.generation,
+        service.nameZh,
+        input.projectName.trim(),
+        input.sampleCount,
+        JSON.stringify(sequencingConfig),
+      ],
+    });
+
+    return { order, orderItemId: itemResult.rows[0]!.id };
+  });
+
+  await createLabTask({
+    queueCode: "sample_receiving",
+    orderId: row.id,
+    orderItemId,
+    taskType: "receive",
+    dueAt: dueDate,
+    inputPayload: {
+      serviceCode: service.serviceCode,
+      serviceName: service.nameZh,
+      sampleCount: input.sampleCount,
+      projectName: input.projectName.trim(),
+    },
   });
 
   return rowToOrder(row);
@@ -818,7 +961,8 @@ export async function transitionOrderStatus(
   const args: unknown[] = [newStatus, userId];
 
   if (newStatus === "completed") {
-    updates.push("completed_date = CURRENT_DATE");
+    // Preserve earlier completed_date; only set if currently NULL
+    updates.push("completed_date = COALESCE(completed_date, CURRENT_DATE)");
   }
 
   args.push(id);

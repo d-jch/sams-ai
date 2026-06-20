@@ -126,6 +126,9 @@ export interface OrderItem {
   id: string;
   orderId: string;
   lineNumber: number;
+  serviceId?: string | null;
+  serviceVersionId?: string | null;
+  serviceCode?: string | null;
   serviceType: string;
   serviceName: string;
   description: string | null;
@@ -252,4 +255,89 @@ export interface CustomerFilter extends PaginationParams {
   type?: string;
   isActive?: boolean;
   q?: string;
+}
+
+export interface ServiceCategory {
+  id: string;
+  categoryCode: string;
+  nameZh: string;
+  nameEn: string;
+  description: string | null;
+  displayOrder: number;
+  isActive: boolean;
+  metadata: Record<string, unknown>;
+}
+
+export interface ServiceVersion {
+  id: string;
+  serviceId: string;
+  version: string;
+  status: "draft" | "active" | "retired";
+  effectiveFrom: string | null;
+  effectiveTo: string | null;
+  sopCode: string | null;
+  defaultOrderItemStatus: string;
+  defaultLabWorkflow: Record<string, unknown>;
+  metadata: Record<string, unknown>;
+}
+
+export interface SequencingService {
+  id: string;
+  categoryId: string;
+  serviceCode: string;
+  nameZh: string;
+  nameEn: string;
+  shortDescription: string | null;
+  description: string | null;
+  generation: string;
+  defaultTatDays: number | null;
+  requiresQuote: boolean;
+  requiresStaffReview: boolean;
+  isPortalVisible: boolean;
+  isActive: boolean;
+  metadata: Record<string, unknown>;
+  category?: ServiceCategory;
+  activeVersion?: ServiceVersion | null;
+  requirements?: ServiceRequirement[];
+  resultSchemas?: ServiceResultSchema[];
+  pricingRules?: ServicePricingRule[];
+}
+
+export interface ServiceRequirement {
+  id: string;
+  serviceVersionId: string;
+  sampleType: string;
+  minVolumeUl: number | null;
+  minConcentration: number | null;
+  concentrationUnit: string | null;
+  minMassNg: number | null;
+  purityRequirements: Record<string, unknown>;
+  containerRequirements: Record<string, unknown>;
+  shippingRequirements: Record<string, unknown>;
+  primerRequirements: Record<string, unknown>;
+  acceptancePolicy: Record<string, unknown>;
+}
+
+export interface ServiceResultSchema {
+  id: string;
+  serviceVersionId: string;
+  resultPackageCode: string;
+  expectedFiles: Record<string, unknown>[];
+  qcMetricsSchema: Record<string, unknown>;
+  releasePolicy: Record<string, unknown>;
+  retentionPolicy: Record<string, unknown>;
+}
+
+export interface ServicePricingRule {
+  id: string;
+  serviceVersionId: string;
+  currency: string;
+  pricingModel: string;
+  basePrice: number | null;
+  unitPrice: number | null;
+  unitName: string | null;
+  rushSurchargeRules: Record<string, unknown>;
+  discountRules: Record<string, unknown>;
+  validFrom: string | null;
+  validTo: string | null;
 }

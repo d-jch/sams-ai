@@ -1,6 +1,7 @@
 import { hasPermission } from "./rbac.ts";
 
 export const dashboardDestinations = [
+  { prefix: "/lab", permission: "lab:read" },
   { prefix: "/samples", permission: "sample:read" },
   { prefix: "/orders", permission: "order:read" },
   { prefix: "/customers", permission: "customer:read" },

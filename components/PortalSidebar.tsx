@@ -28,6 +28,26 @@ const navItems = [
     ),
   },
   {
+    href: "/portal/services",
+    label: "服务目录",
+    icon: (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+        <path d="M4 4.5A2.5 2.5 0 0 1 6.5 7H20" />
+        <path d="M8 7v10" />
+        <path d="M13 7v10" />
+        <path d="M18 7v10" />
+      </svg>
+    ),
+  },
+  {
     href: "/portal/my-orders",
     label: "我的订单",
     icon: (
