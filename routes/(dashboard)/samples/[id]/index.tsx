@@ -27,12 +27,14 @@ export default define.page<typeof handler>(({ data }) => {
         <title>{sample.sampleCode} - SAMS</title>
       </Head>
       {/* Page header */}
-      <div class="sams-page-header">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-          <div class="sams-eyebrow">sample detail</div>
-          <h1 class="sams-page-title">{sample.sampleCode}</h1>
-          <p class="sams-page-subtitle">
-            条码: <span class="sams-mono">{sample.barcode}</span>
+          <div class="text-xs font-semibold uppercase tracking-wider text-primary mb-1">
+            sample detail
+          </div>
+          <h1 class="text-2xl font-bold">{sample.sampleCode}</h1>
+          <p class="text-sm text-base-content/60">
+            条码: <span class="font-mono">{sample.barcode}</span>
           </p>
         </div>
         <div style="display: flex; gap: 0.5rem;">
@@ -46,7 +48,7 @@ export default define.page<typeof handler>(({ data }) => {
           />
           <a
             href={`/samples/${sample.id}/chain`}
-            class="sams-btn sams-btn-ghost"
+            class="btn btn-ghost"
           >
             <svg
               width="14"
@@ -64,7 +66,7 @@ export default define.page<typeof handler>(({ data }) => {
           </a>
           <a
             href={`/samples/${sample.id}/edit`}
-            class="sams-btn sams-btn-primary"
+            class="btn btn-primary"
           >
             <svg
               width="14"
@@ -88,34 +90,38 @@ export default define.page<typeof handler>(({ data }) => {
         {/* Left column */}
         <div style="display: flex; flex-direction: column; gap: 1.5rem;">
           {/* Basic info */}
-          <div class="sams-card">
-            <div class="sams-card-header">
+          <div class="card bg-base-100 border border-base-300">
+            <div class="p-4 border-b border-base-300 font-semibold">
               <span style="font-weight: 600; font-size: 0.9rem;">基本信息</span>
             </div>
-            <div class="sams-card-body">
-              <div class="sams-info-row">
-                <span class="sams-info-key">状态</span>
-                <span class="sams-info-value">
+            <div class="p-4">
+              <div class="flex justify-between py-2 border-b border-base-300 last:border-0">
+                <span class="text-sm text-base-content/60">状态</span>
+                <span class="text-sm font-medium">
                   <StatusBadge status={sample.status} size="md" />
                 </span>
               </div>
-              <div class="sams-info-row">
-                <span class="sams-info-key">类型</span>
-                <span class="sams-info-value">
+              <div class="flex justify-between py-2 border-b border-base-300 last:border-0">
+                <span class="text-sm text-base-content/60">类型</span>
+                <span class="text-sm font-medium">
                   {sample.sampleType?.name ?? "—"}
                 </span>
               </div>
-              <div class="sams-info-row">
-                <span class="sams-info-key">名称</span>
-                <span class="sams-info-value">{sample.sampleName ?? "—"}</span>
+              <div class="flex justify-between py-2 border-b border-base-300 last:border-0">
+                <span class="text-sm text-base-content/60">名称</span>
+                <span class="text-sm font-medium">
+                  {sample.sampleName ?? "—"}
+                </span>
               </div>
-              <div class="sams-info-row">
-                <span class="sams-info-key">物种</span>
-                <span class="sams-info-value">{sample.organism ?? "—"}</span>
+              <div class="flex justify-between py-2 border-b border-base-300 last:border-0">
+                <span class="text-sm text-base-content/60">物种</span>
+                <span class="text-sm font-medium">
+                  {sample.organism ?? "—"}
+                </span>
               </div>
-              <div class="sams-info-row">
-                <span class="sams-info-key">客户</span>
-                <span class="sams-info-value">
+              <div class="flex justify-between py-2 border-b border-base-300 last:border-0">
+                <span class="text-sm text-base-content/60">客户</span>
+                <span class="text-sm font-medium">
                   {sample.customer?.name ?? "—"}
                   {sample.customer?.contactName && (
                     <span style="color: var(--muted);">
@@ -124,63 +130,72 @@ export default define.page<typeof handler>(({ data }) => {
                   )}
                 </span>
               </div>
-              <div class="sams-info-row">
-                <span class="sams-info-key">订单</span>
-                <span class="sams-info-value">{sample.orderId ?? "—"}</span>
+              <div class="flex justify-between py-2 border-b border-base-300 last:border-0">
+                <span class="text-sm text-base-content/60">订单</span>
+                <span class="text-sm font-medium">{sample.orderId ?? "—"}</span>
               </div>
             </div>
           </div>
 
           {/* Physical properties */}
-          <div class="sams-card">
-            <div class="sams-card-header">
+          <div class="card bg-base-100 border border-base-300">
+            <div class="p-4 border-b border-base-300 font-semibold">
               <span style="font-weight: 600; font-size: 0.9rem;">物理属性</span>
             </div>
-            <div class="sams-card-body">
-              <div class="sams-info-row">
-                <span class="sams-info-key">体积</span>
-                <span class="sams-info-value">
+            <div class="p-4">
+              <div class="flex justify-between py-2 border-b border-base-300 last:border-0">
+                <span class="text-sm text-base-content/60">体积</span>
+                <span class="text-sm font-medium">
                   {sample.volumeUl ? `${sample.volumeUl} μL` : "—"}
                 </span>
               </div>
-              <div class="sams-info-row">
-                <span class="sams-info-key">浓度</span>
-                <span class="sams-info-value">
+              <div class="flex justify-between py-2 border-b border-base-300 last:border-0">
+                <span class="text-sm text-base-content/60">浓度</span>
+                <span class="text-sm font-medium">
                   {sample.concentrationNgUl
                     ? `${sample.concentrationNgUl} ng/μL`
                     : "—"}
                 </span>
               </div>
-              <div class="sams-info-row">
-                <span class="sams-info-key">质量</span>
-                <span class="sams-info-value">
+              <div class="flex justify-between py-2 border-b border-base-300 last:border-0">
+                <span class="text-sm text-base-content/60">质量</span>
+                <span class="text-sm font-medium">
                   {sample.massNg ? `${sample.massNg} ng` : "—"}
                 </span>
               </div>
-              <div class="sams-info-row">
-                <span class="sams-info-key">A260/280</span>
-                <span class="sams-info-value">{sample.a260_280 ?? "—"}</span>
+              <div class="flex justify-between py-2 border-b border-base-300 last:border-0">
+                <span class="text-sm text-base-content/60">A260/280</span>
+                <span class="text-sm font-medium">
+                  {sample.a260_280 ?? "—"}
+                </span>
               </div>
-              <div class="sams-info-row">
-                <span class="sams-info-key">A260/230</span>
-                <span class="sams-info-value">{sample.a260_230 ?? "—"}</span>
+              <div class="flex justify-between py-2 border-b border-base-300 last:border-0">
+                <span class="text-sm text-base-content/60">A260/230</span>
+                <span class="text-sm font-medium">
+                  {sample.a260_230 ?? "—"}
+                </span>
               </div>
-              <div class="sams-info-row">
-                <span class="sams-info-key">RIN</span>
-                <span class="sams-info-value">{sample.rinScore ?? "—"}</span>
+              <div class="flex justify-between py-2 border-b border-base-300 last:border-0">
+                <span class="text-sm text-base-content/60">RIN</span>
+                <span class="text-sm font-medium">
+                  {sample.rinScore ?? "—"}
+                </span>
               </div>
             </div>
           </div>
 
           {/* Custody chain */}
-          <div class="sams-card">
-            <div class="sams-card-header">
+          <div class="card bg-base-100 border border-base-300">
+            <div class="p-4 border-b border-base-300 font-semibold">
               <span style="font-weight: 600; font-size: 0.9rem;">流转记录</span>
             </div>
-            <div class="sams-card-body">
+            <div class="p-4">
               {custody.length === 0
                 ? (
-                  <div class="sams-empty" style="padding: 1.5rem;">
+                  <div
+                    class="flex flex-col items-center gap-2 py-8 text-base-content/40"
+                    style="padding: 1.5rem;"
+                  >
                     <span>暂无流转记录</span>
                   </div>
                 )
@@ -218,26 +233,26 @@ export default define.page<typeof handler>(({ data }) => {
         {/* Right column */}
         <div style="display: flex; flex-direction: column; gap: 1.5rem;">
           {/* Storage info */}
-          <div class="sams-card">
-            <div class="sams-card-header">
+          <div class="card bg-base-100 border border-base-300">
+            <div class="p-4 border-b border-base-300 font-semibold">
               <span style="font-weight: 600; font-size: 0.9rem;">存储信息</span>
             </div>
-            <div class="sams-card-body">
-              <div class="sams-info-row">
-                <span class="sams-info-key">位置</span>
-                <span class="sams-info-value">
+            <div class="p-4">
+              <div class="flex justify-between py-2 border-b border-base-300 last:border-0">
+                <span class="text-sm text-base-content/60">位置</span>
+                <span class="text-sm font-medium">
                   {sample.storageLocation?.locationCode ?? "—"}
                 </span>
               </div>
-              <div class="sams-info-row">
-                <span class="sams-info-key">条件</span>
-                <span class="sams-info-value">
+              <div class="flex justify-between py-2 border-b border-base-300 last:border-0">
+                <span class="text-sm text-base-content/60">条件</span>
+                <span class="text-sm font-medium">
                   {sample.storageCondition ?? "—"}
                 </span>
               </div>
-              <div class="sams-info-row">
-                <span class="sams-info-key">存储日期</span>
-                <span class="sams-info-value">
+              <div class="flex justify-between py-2 border-b border-base-300 last:border-0">
+                <span class="text-sm text-base-content/60">存储日期</span>
+                <span class="text-sm font-medium">
                   {sample.storageDate
                     ? new Date(sample.storageDate).toLocaleDateString("zh-CN")
                     : "—"}
@@ -247,40 +262,40 @@ export default define.page<typeof handler>(({ data }) => {
           </div>
 
           {/* QC status */}
-          <div class="sams-card">
-            <div class="sams-card-header">
+          <div class="card bg-base-100 border border-base-300">
+            <div class="p-4 border-b border-base-300 font-semibold">
               <span style="font-weight: 600; font-size: 0.9rem;">QC状态</span>
             </div>
-            <div class="sams-card-body">
-              <div class="sams-info-row">
-                <span class="sams-info-key">状态</span>
-                <span class="sams-info-value">
+            <div class="p-4">
+              <div class="flex justify-between py-2 border-b border-base-300 last:border-0">
+                <span class="text-sm text-base-content/60">状态</span>
+                <span class="text-sm font-medium">
                   <StatusBadge status={sample.qcStatus} />
                 </span>
               </div>
-              <div class="sams-info-row">
-                <span class="sams-info-key">日期</span>
-                <span class="sams-info-value">
+              <div class="flex justify-between py-2 border-b border-base-300 last:border-0">
+                <span class="text-sm text-base-content/60">日期</span>
+                <span class="text-sm font-medium">
                   {sample.qcDate
                     ? new Date(sample.qcDate).toLocaleDateString("zh-CN")
                     : "—"}
                 </span>
               </div>
               {sample.qcNotes && (
-                <div class="sams-info-row">
-                  <span class="sams-info-key">备注</span>
-                  <span class="sams-info-value">{sample.qcNotes}</span>
+                <div class="flex justify-between py-2 border-b border-base-300 last:border-0">
+                  <span class="text-sm text-base-content/60">备注</span>
+                  <span class="text-sm font-medium">{sample.qcNotes}</span>
                 </div>
               )}
             </div>
           </div>
 
           {/* Metadata */}
-          <div class="sams-card">
-            <div class="sams-card-header">
+          <div class="card bg-base-100 border border-base-300">
+            <div class="p-4 border-b border-base-300 font-semibold">
               <span style="font-weight: 600; font-size: 0.9rem;">元数据</span>
             </div>
-            <div class="sams-card-body">
+            <div class="p-4">
               <pre style="font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--muted); background: var(--surface); border: 1px solid var(--border); border-radius: 0.375rem; padding: 0.75rem; overflow: auto; max-height: 160px; margin: 0;">
                 {JSON.stringify(sample.metadata, null, 2)}
               </pre>

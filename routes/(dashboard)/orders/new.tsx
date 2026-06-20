@@ -50,16 +50,18 @@ export const handler = define.handlers({
 export default define.page<typeof handler>(({ data }) => {
   return (
     <div>
-      <div class="sams-page-header">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-          <div class="sams-eyebrow">new order</div>
-          <h1 class="sams-page-title-gradient">新建订单</h1>
-          <p class="sams-page-subtitle">创建测序服务订单</p>
+          <div class="text-xs font-semibold uppercase tracking-wider text-primary mb-1">
+            new order
+          </div>
+          <h1 class="text-2xl font-bold gradient-title">新建订单</h1>
+          <p class="text-sm text-base-content/60">创建测序服务订单</p>
         </div>
       </div>
 
       {data.error && (
-        <div class="sams-alert sams-alert-error" style="margin-bottom: 1rem;">
+        <div class="alert alert-error" style="margin-bottom: 1rem;">
           <svg
             width="16"
             height="16"
@@ -79,16 +81,20 @@ export default define.page<typeof handler>(({ data }) => {
         </div>
       )}
 
-      <form method="POST" style="max-width: 40rem;">
-        <div class="sams-card">
+      <form method="POST" f-client-nav={false} style="max-width: 40rem;">
+        <div class="card bg-base-100 border border-base-300">
           <div
-            class="sams-card-body"
+            class="p-4"
             style="display: flex; flex-direction: column; gap: 1rem;"
           >
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-              <div class="sams-field">
-                <label class="sams-label">客户 *</label>
-                <select name="customerId" required class="sams-select">
+              <fieldset class="fieldset">
+                <legend class="fieldset-legend">客户 *</legend>
+                <select
+                  name="customerId"
+                  required
+                  class="select select-bordered w-full"
+                >
                   <option value="">选择客户</option>
                   {data.customers.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -96,39 +102,46 @@ export default define.page<typeof handler>(({ data }) => {
                     </option>
                   ))}
                 </select>
-              </div>
-              <div class="sams-field">
-                <label class="sams-label">优先级</label>
-                <select name="priority" class="sams-select">
+              </fieldset>
+              <fieldset class="fieldset">
+                <legend class="fieldset-legend">优先级</legend>
+                <select name="priority" class="select select-bordered w-full">
                   <option value="normal">普通</option>
                   <option value="high">高</option>
                   <option value="urgent">加急</option>
                   <option value="low">低</option>
                 </select>
-              </div>
+              </fieldset>
             </div>
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-              <div class="sams-field">
-                <label class="sams-label">交期</label>
-                <input name="dueDate" type="date" class="sams-input" />
-              </div>
-              <div class="sams-field">
-                <label class="sams-label">联系人</label>
-                <input name="contactName" class="sams-input" />
-              </div>
+              <fieldset class="fieldset">
+                <legend class="fieldset-legend">交期</legend>
+                <input
+                  name="dueDate"
+                  type="date"
+                  class="input input-bordered w-full"
+                />
+              </fieldset>
+              <fieldset class="fieldset">
+                <legend class="fieldset-legend">联系人</legend>
+                <input name="contactName" class="input input-bordered w-full" />
+              </fieldset>
             </div>
 
-            <div class="sams-divider" />
+            <div class="divider" />
 
             <div style="font-weight: 600; font-size: 0.9rem; margin-bottom: 0.25rem;">
               服务项目
             </div>
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-              <div class="sams-field">
-                <label class="sams-label">服务类型</label>
-                <select name="serviceType" class="sams-select">
+              <fieldset class="fieldset">
+                <legend class="fieldset-legend">服务类型</legend>
+                <select
+                  name="serviceType"
+                  class="select select-bordered w-full"
+                >
                   <option value="ngs_illumina">NGS Illumina</option>
                   <option value="ngs_mgi">NGS MGI</option>
                   <option value="pacbio">PacBio</option>
@@ -137,49 +150,54 @@ export default define.page<typeof handler>(({ data }) => {
                   <option value="bioinformatics">生信分析</option>
                   <option value="library_prep">建库</option>
                 </select>
-              </div>
-              <div class="sams-field">
-                <label class="sams-label">服务名称 *</label>
+              </fieldset>
+              <fieldset class="fieldset">
+                <legend class="fieldset-legend">服务名称 *</legend>
                 <input
                   name="serviceName"
                   required
-                  class="sams-input"
+                  class="input input-bordered w-full"
                   placeholder="如: 全基因组测序 30X"
                 />
-              </div>
+              </fieldset>
             </div>
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-              <div class="sams-field">
-                <label class="sams-label">数量</label>
+              <fieldset class="fieldset">
+                <legend class="fieldset-legend">数量</legend>
                 <input
                   name="quantity"
                   type="number"
                   value="1"
                   min="1"
-                  class="sams-input"
+                  class="input input-bordered w-full"
                 />
-              </div>
-              <div class="sams-field">
-                <label class="sams-label">单价</label>
+              </fieldset>
+              <fieldset class="fieldset">
+                <legend class="fieldset-legend">单价</legend>
                 <input
                   name="unitPrice"
                   type="number"
                   step="0.01"
-                  class="sams-input"
+                  class="input input-bordered w-full"
                 />
-              </div>
+              </fieldset>
             </div>
 
-            <div class="sams-field">
-              <label class="sams-label">备注</label>
-              <textarea name="notes" rows={3} class="sams-textarea"></textarea>
-            </div>
+            <fieldset class="fieldset">
+              <legend class="fieldset-legend">备注</legend>
+              <textarea
+                name="notes"
+                rows={3}
+                class="textarea textarea-bordered w-full"
+              >
+              </textarea>
+            </fieldset>
 
-            <div class="sams-divider" />
+            <div class="divider" />
 
             <div style="display: flex; gap: 0.75rem;">
-              <button type="submit" class="sams-btn sams-btn-primary">
+              <button type="submit" class="btn btn-primary">
                 <svg
                   width="14"
                   height="14"
@@ -194,7 +212,7 @@ export default define.page<typeof handler>(({ data }) => {
                 </svg>
                 创建订单
               </button>
-              <a href="/orders" class="sams-btn sams-btn-ghost">取消</a>
+              <a href="/orders" class="btn btn-ghost">取消</a>
             </div>
           </div>
         </div>

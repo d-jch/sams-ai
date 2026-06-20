@@ -63,7 +63,7 @@ export default function BarcodePrint(
   return (
     <button
       type="button"
-      class="sams-btn sams-btn-ghost"
+      class="btn btn-ghost"
       onClick={handlePrint}
     >
       <svg

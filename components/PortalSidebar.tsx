@@ -1,31 +1,13 @@
 import type { User } from "../utils.ts";
+import ThemeToggle from "../islands/ThemeToggle.tsx";
 
 interface PortalSidebarProps {
   user?: User;
   currentPath?: string;
+  children?: preact.ComponentChildren;
 }
 
 const navItems = [
-  {
-    href: "/portal",
-    label: "概览",
-    exact: true,
-    icon: (
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      >
-        <rect x="3" y="3" width="7" height="7" rx="1" />
-        <rect x="14" y="3" width="7" height="7" rx="1" />
-        <rect x="3" y="14" width="7" height="7" rx="1" />
-        <rect x="14" y="14" width="7" height="7" rx="1" />
-      </svg>
-    ),
-  },
   {
     href: "/portal/my-orders/new",
     label: "提交订单",
@@ -82,95 +64,139 @@ const navItems = [
   },
 ];
 
-export function PortalSidebar({ user, currentPath }: PortalSidebarProps) {
+export function PortalSidebar(
+  { user, currentPath, children }: PortalSidebarProps,
+) {
   return (
-    <aside class="sams-sidebar">
-      <div style="padding: 1.25rem 1rem; border-bottom: 1px solid var(--border);">
-        <a href="/" class="sams-logo">
-          <div class="sams-logo-mark">S</div>
-          <div>
-            <div class="sams-logo-name">SAMS</div>
-            <div class="sams-logo-sub">客户门户</div>
-          </div>
-        </a>
-      </div>
-
-      <nav style="flex: 1; padding: 0.5rem 0; overflow-y: auto;">
-        <div class="sams-nav-section">导航</div>
-        {navItems.map((item, idx) => {
-          const isActive = item.exact
-            ? currentPath === item.href
-            : item.href === "/portal/my-orders"
-            ? (currentPath?.startsWith(item.href) ?? false) &&
-              currentPath !== "/portal/my-orders/new"
-            : currentPath?.startsWith(item.href) ?? false;
-          const isHighlight = "highlight" in item && item.highlight;
-          return (
-            <span key={item.href}>
-              {isHighlight && idx > 0 && (
-                <div style="margin: 0.5rem 1rem; height: 1px; background: var(--border);" />
-              )}
-              <a
-                href={item.href}
-                class={`sams-nav-item ${isActive ? "active" : ""}`}
-                style={isHighlight && !isActive
-                  ? "color: var(--accent); font-weight: 500;"
-                  : undefined}
-              >
-                {item.icon}
-                <span>{item.label}</span>
-              </a>
-            </span>
-          );
-        })}
-      </nav>
-
-      <div style="padding: 0.5rem 1rem; border-top: 1px solid var(--border);">
-        <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem;">
-          <div class="sams-status-dot" />
-          <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.65rem; color: var(--muted); letter-spacing: 0.05em;">
-            CUSTOMER PORTAL
-          </span>
+    <div class="drawer lg:drawer-open">
+      <input id="portal-sidebar" type="checkbox" class="drawer-toggle" />
+      <div class="drawer-content">
+        {/* Mobile top bar */}
+        <div class="lg:hidden flex items-center justify-between p-4 border-b border-base-300">
+          <label
+            for="portal-sidebar"
+            class="btn btn-ghost btn-sm"
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <line x1="3" y1="12" x2="21" y2="12" />
+              <line x1="3" y1="18" x2="21" y2="18" />
+            </svg>
+          </label>
+          <span class="font-mono text-sm font-bold">SAMS</span>
+          <div class="w-8" />
+        </div>
+        {/* Main content */}
+        <div class="p-6 max-w-7xl mx-auto">
+          {children}
         </div>
       </div>
-
-      {user && (
-        <div style="padding: 0.875rem 1rem; border-top: 1px solid var(--border);">
-          <div style="display: flex; align-items: center; gap: 0.625rem;">
-            <div style="width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, #38bdf8, #4ade80); display: flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 700; color: #020817; flex-shrink: 0;">
-              {user.displayName.charAt(0)}
-            </div>
-            <div style="flex: 1; min-width: 0;">
-              <div style="font-size: 0.8rem; font-weight: 500; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-                {user.displayName}
+      <div class="drawer-side">
+        <label for="portal-sidebar" class="drawer-overlay" />
+        <aside class="bg-base-200 w-64 min-h-screen flex flex-col">
+          {/* Logo */}
+          <div class="p-4 border-b border-base-300">
+            <a href="/" class="flex items-center gap-3">
+              <div class="logo-mark">S</div>
+              <div>
+                <div class="font-bold text-sm">SAMS</div>
+                <div class="text-xs text-base-content/50">
+                  客户门户
+                </div>
               </div>
-              <div style="font-family: 'JetBrains Mono', monospace; font-size: 0.62rem; color: var(--accent); opacity: 0.8;">
-                客户
-              </div>
-            </div>
-            <a
-              href="/logout"
-              style="color: var(--muted); transition: color 0.15s;"
-              title="退出登录"
-            >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                <polyline points="16 17 21 12 16 7" />
-                <line x1="21" y1="12" x2="9" y2="12" />
-              </svg>
             </a>
           </div>
-        </div>
-      )}
-    </aside>
+
+          {/* Navigation */}
+          <nav class="flex-1 p-2 overflow-y-auto">
+            <div class="text-xs font-semibold uppercase tracking-wider text-base-content/40 px-3 py-2">
+              导航
+            </div>
+            <ul class="menu menu-sm w-full">
+              {navItems.map((item) => {
+                const isActive = item.exact
+                  ? currentPath === item.href
+                  : item.href === "/portal/my-orders"
+                  ? (currentPath?.startsWith(item.href) ?? false) &&
+                    currentPath !== "/portal/my-orders/new"
+                  : currentPath?.startsWith(item.href) ?? false;
+                return (
+                  <li key={item.href}>
+                    <a
+                      href={item.href}
+                      class={`${isActive ? "active" : ""} ${
+                        item.highlight && !isActive
+                          ? "text-primary font-medium"
+                          : ""
+                      }`}
+                    >
+                      {item.icon}
+                      <span>{item.label}</span>
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+
+          {/* System status */}
+          <div class="p-4 border-t border-base-300">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <div class="status-dot" />
+                <span class="font-mono text-xs text-base-content/50 tracking-wider">
+                  CUSTOMER PORTAL
+                </span>
+              </div>
+              <ThemeToggle />
+            </div>
+          </div>
+
+          {/* User info */}
+          {user && (
+            <div class="p-4 border-t border-base-300">
+              <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-full bg-gradient-to-br from-info to-success flex items-center justify-center text-xs font-bold text-base-100">
+                  {user.displayName.charAt(0)}
+                </div>
+                <div class="flex-1 min-w-0">
+                  <div class="text-sm font-medium truncate">
+                    {user.displayName}
+                  </div>
+                  <div class="text-xs text-primary font-mono">
+                    客户
+                  </div>
+                </div>
+                <a
+                  href="/logout"
+                  class="btn btn-ghost btn-xs"
+                  title="退出登录"
+                >
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                    <polyline points="16 17 21 12 16 7" />
+                    <line x1="21" y1="12" x2="9" y2="12" />
+                  </svg>
+                </a>
+              </div>
+            </div>
+          )}
+        </aside>
+      </div>
+    </div>
   );
 }

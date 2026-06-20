@@ -10,48 +10,28 @@ export function Pagination({ page, totalPages, baseUrl }: PaginationProps) {
   const sep = baseUrl.includes("?") ? "&" : "?";
 
   return (
-    <div class="sams-pagination">
-      <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--muted); margin-right: 0.75rem;">
+    <div class="flex items-center justify-center gap-2 mt-4">
+      <span class="text-xs font-mono text-base-content/60 mr-2">
         {page} / {totalPages}
       </span>
-      {page > 1 && (
-        <a
-          href={`${baseUrl}${sep}page=${page - 1}`}
-          class="sams-page-btn"
-        >
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
+      <div class="join">
+        {page > 1 && (
+          <a
+            href={`${baseUrl}${sep}page=${page - 1}`}
+            class="btn btn-sm join-item"
           >
-            <polyline points="15 18 9 12 15 6" />
-          </svg>
-        </a>
-      )}
-      {page < totalPages && (
-        <a
-          href={`${baseUrl}${sep}page=${page + 1}`}
-          class="sams-page-btn"
-        >
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
+            «
+          </a>
+        )}
+        {page < totalPages && (
+          <a
+            href={`${baseUrl}${sep}page=${page + 1}`}
+            class="btn btn-sm join-item"
           >
-            <polyline points="9 18 15 12 9 6" />
-          </svg>
-        </a>
-      )}
+            »
+          </a>
+        )}
+      </div>
     </div>
   );
 }

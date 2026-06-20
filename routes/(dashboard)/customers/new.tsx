@@ -28,16 +28,18 @@ export const handler = define.handlers({
 export default define.page<typeof handler>(({ data }) => {
   return (
     <div>
-      <div class="sams-page-header">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-          <div class="sams-eyebrow">new customer</div>
-          <h1 class="sams-page-title-gradient">新建客户</h1>
-          <p class="sams-page-subtitle">添加测序服务客户</p>
+          <div class="text-xs font-semibold uppercase tracking-wider text-primary mb-1">
+            new customer
+          </div>
+          <h1 class="text-2xl font-bold gradient-title">新建客户</h1>
+          <p class="text-sm text-base-content/60">添加测序服务客户</p>
         </div>
       </div>
 
       {data.error && (
-        <div class="sams-alert sams-alert-error" style="margin-bottom: 1rem;">
+        <div class="alert alert-error" style="margin-bottom: 1rem;">
           <svg
             width="16"
             height="16"
@@ -57,20 +59,28 @@ export default define.page<typeof handler>(({ data }) => {
         </div>
       )}
 
-      <form method="POST" style="max-width: 40rem;">
-        <div class="sams-card">
+      <form method="POST" f-client-nav={false} style="max-width: 40rem;">
+        <div class="card bg-base-100 border border-base-300">
           <div
-            class="sams-card-body"
+            class="p-4"
             style="display: flex; flex-direction: column; gap: 1rem;"
           >
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-              <div class="sams-field">
-                <label class="sams-label">客户名称 *</label>
-                <input name="name" required class="sams-input" />
+              <div class="fieldset">
+                <label class="label">
+                  <span class="label-text">客户名称 *</span>
+                </label>
+                <input
+                  name="name"
+                  required
+                  class="input input-bordered w-full"
+                />
               </div>
-              <div class="sams-field">
-                <label class="sams-label">类型</label>
-                <select name="type" class="sams-select">
+              <div class="fieldset">
+                <label class="label">
+                  <span class="label-text">类型</span>
+                </label>
+                <select name="type" class="select select-bordered">
                   <option value="standard">标准</option>
                   <option value="academic">学术</option>
                   <option value="government">政府</option>
@@ -80,30 +90,47 @@ export default define.page<typeof handler>(({ data }) => {
             </div>
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-              <div class="sams-field">
-                <label class="sams-label">联系人</label>
-                <input name="contactName" class="sams-input" />
+              <div class="fieldset">
+                <label class="label">
+                  <span class="label-text">联系人</span>
+                </label>
+                <input name="contactName" class="input input-bordered w-full" />
               </div>
-              <div class="sams-field">
-                <label class="sams-label">邮箱</label>
-                <input name="contactEmail" type="email" class="sams-input" />
+              <div class="fieldset">
+                <label class="label">
+                  <span class="label-text">邮箱</span>
+                </label>
+                <input
+                  name="contactEmail"
+                  type="email"
+                  class="input input-bordered w-full"
+                />
               </div>
             </div>
 
-            <div class="sams-field">
-              <label class="sams-label">电话</label>
-              <input name="contactPhone" class="sams-input" />
+            <div class="fieldset">
+              <label class="label">
+                <span class="label-text">电话</span>
+              </label>
+              <input name="contactPhone" class="input input-bordered w-full" />
             </div>
 
-            <div class="sams-field">
-              <label class="sams-label">备注</label>
-              <textarea name="notes" rows={3} class="sams-textarea"></textarea>
+            <div class="fieldset">
+              <label class="label">
+                <span class="label-text">备注</span>
+              </label>
+              <textarea
+                name="notes"
+                rows={3}
+                class="textarea textarea-bordered w-full"
+              >
+              </textarea>
             </div>
 
-            <div class="sams-divider" />
+            <div class="divider" />
 
             <div style="display: flex; gap: 0.75rem;">
-              <button type="submit" class="sams-btn sams-btn-primary">
+              <button type="submit" class="btn btn-primary">
                 <svg
                   width="14"
                   height="14"
@@ -118,7 +145,7 @@ export default define.page<typeof handler>(({ data }) => {
                 </svg>
                 创建客户
               </button>
-              <a href="/customers" class="sams-btn sams-btn-ghost">取消</a>
+              <a href="/customers" class="btn btn-ghost">取消</a>
             </div>
           </div>
         </div>

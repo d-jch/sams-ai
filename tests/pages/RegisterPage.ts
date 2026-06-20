@@ -22,7 +22,7 @@ export class RegisterPage {
     this.contactPhoneInput = page.locator('input[name="contactPhone"]');
     this.passwordMatchMessage = page.getByTestId("password-match-message");
     this.submitButton = page.locator('button[type="submit"]');
-    this.errorAlert = page.locator(".sams-alert-error");
+    this.errorAlert = page.locator(".alert.alert-error");
   }
 
   async goto() {
@@ -38,7 +38,7 @@ export class RegisterPage {
     await this.companyNameInput.fill("Test Company");
     await this.contactPhoneInput.fill("13800138000");
     await Promise.all([
-      this.page.waitForNavigation({ waitUntil: "load" }),
+      this.page.waitForURL("**/*", { waitUntil: "load" }),
       this.submitButton.click(),
     ]);
   }

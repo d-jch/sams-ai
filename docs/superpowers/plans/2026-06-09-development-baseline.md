@@ -1,68 +1,63 @@
-# Development Baseline Implementation Plan
+# 开发基线实现计划
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use
-> superpowers:subagent-driven-development (recommended) or
-> superpowers:executing-plans to implement this plan task-by-task. Steps use
-> checkbox (`- [ ]`) syntax for tracking.
+> **致 AI 工作者：** 必需子技能：使用
+> superpowers:subagent-driven-development（推荐）或 superpowers:executing-plans
+> 逐任务实施此计划。步骤使用复选框 (`- [ ]`) 语法进行跟踪。
 
-**Goal:** Make repository checks, builds, PostgreSQL integration tests, and
-Playwright E2E tests repeatable.
+**目标：** 使仓库检查、构建、PostgreSQL 集成测试和 Playwright E2E 测试可重复。
 
-**Architecture:** Keep the application gate independent from test-only
-Playwright types, launch npm tools explicitly through Deno, and provide an
-isolated Docker PostgreSQL service for database-backed verification. Commit
-after each independently useful green baseline.
+**架构：** 保持应用门禁与仅测试的 Playwright 类型独立，通过 Deno 显式启动 npm
+工具，并提供隔离的 Docker PostgreSQL
+服务用于数据库验证。每个独立有用的绿色基线后提交。
 
-**Tech Stack:** Deno 2.8, Fresh 2, Vite 7, Playwright, PostgreSQL 18, Docker
+**技术栈：** Deno 2.8、Fresh 2、Vite 7、Playwright、PostgreSQL 18、Docker
 Compose
 
 ---
 
-### Task 1: Application Check And Build
+### 任务 1：应用检查和构建
 
-**Files:**
+**文件：**
 
-- Modify: `deno.json`
-- Modify: `islands/BarcodeScanner.tsx`
-- Format: `AGENTS.md`
+- 修改：`deno.json`
+- 修改：`islands/BarcodeScanner.tsx`
+- 格式化：`AGENTS.md`
 
-- [ ] **Step 1: Reproduce the current failures**
+- [ ] **步骤 1：重现当前失败**
 
-Run:
+运行：
 
 ```powershell
 deno task check
 deno task build
 ```
 
-Expected: formatting or type errors from the broad `deno check`, and
-`vite: command not found`.
+预期：来自宽泛 `deno check` 的格式或类型错误，以及 `vite: command not found`。
 
-- [ ] **Step 2: Isolate the application type-check**
+- [ ] **步骤 2：隔离应用类型检查**
 
-Change the application check to:
+将应用检查更改为：
 
 ```json
 "check": "deno fmt --check . && deno lint . && deno check main.ts"
 ```
 
-- [ ] **Step 3: Launch Vite explicitly through Deno**
+- [ ] **步骤 3：通过 Deno 显式启动 Vite**
 
-Use:
+使用：
 
 ```json
 "dev": "deno run -A npm:vite@^7.1.3",
 "build": "deno run -A npm:vite@^7.1.3 build"
 ```
 
-- [ ] **Step 4: Fix the remaining application type error**
+- [ ] **步骤 4：修复剩余的应用类型错误**
 
-Give the barcode scanner's received sample collection an explicit sample type so
-the render callback parameter is inferred.
+为条码扫描器接收到的样品集合提供显式样品类型，以便推断渲染回调参数。
 
-- [ ] **Step 5: Format and verify**
+- [ ] **步骤 5：格式化并验证**
 
-Run:
+运行：
 
 ```powershell
 deno fmt
@@ -70,42 +65,41 @@ deno task check
 deno task build
 ```
 
-Expected: all commands exit successfully.
+预期：所有命令成功退出。
 
-- [ ] **Step 6: Commit**
+- [ ] **步骤 6：提交**
 
 ```powershell
 git add AGENTS.md deno.json islands/BarcodeScanner.tsx deno.lock
 git commit -m "build: restore application quality gates"
 ```
 
-### Task 2: Isolated PostgreSQL Integration Baseline
+### 任务 2：隔离的 PostgreSQL 集成基线
 
-**Files:**
+**文件：**
 
-- Create: `docker-compose.test.yml`
-- Modify: `deno.json`
-- Modify if a reproduced failure requires it:
-  `tests/integration/portal-order-flow.test.ts`
+- 创建：`docker-compose.test.yml`
+- 修改：`deno.json`
+- 如果重现的失败需要则修改：`tests/integration/portal-order-flow.test.ts`
 
-- [ ] **Step 1: Add the isolated database service**
+- [ ] **步骤 1：添加隔离的数据库服务**
 
-Create a PostgreSQL 18 service with database/user/password `sams_test`, host
-port `55432`, a health check using `pg_isready`, and a named test-data volume.
+创建 PostgreSQL 18 服务，数据库/用户/密码为 `sams_test`，主机端口 `55432`，使用
+`pg_isready` 的健康检查，以及命名的 test-data 卷。
 
-- [ ] **Step 2: Add a focused integration task**
+- [ ] **步骤 2：添加专注的集成任务**
 
-Add:
+添加：
 
 ```json
 "test:integration": "deno test -A tests/integration"
 ```
 
-Keep `test` as the repository-wide Deno test command for compatibility.
+保留 `test` 作为仓库范围的 Deno 测试命令以保持兼容性。
 
-- [ ] **Step 3: Start the database and apply migrations**
+- [ ] **步骤 3：启动数据库并应用迁移**
 
-Run:
+运行：
 
 ```powershell
 docker compose -f docker-compose.test.yml up -d
@@ -114,88 +108,87 @@ deno task migrate
 deno task migrate:status
 ```
 
-Expected: migrations `001` through `009` are applied.
+预期：迁移 `001` 到 `009` 已应用。
 
-- [ ] **Step 4: Run the integration test**
+- [ ] **步骤 4：运行集成测试**
 
-Run:
+运行：
 
 ```powershell
 deno task test:integration
 ```
 
-Expected: the portal submit/revoke/receipt boundary test passes. If it fails,
-fix only the reproduced database or cleanup defect and rerun.
+预期：portal
+提交/撤销/收货边界测试通过。如果失败，仅修复重现的数据库或清理缺陷并重新运行。
 
-- [ ] **Step 5: Commit**
+- [ ] **步骤 5：提交**
 
 ```powershell
 git add docker-compose.test.yml deno.json deno.lock tests/integration
 git commit -m "test: add isolated postgres integration baseline"
 ```
 
-### Task 3: Playwright Discovery And E2E Baseline
+### 任务 3：Playwright 发现和 E2E 基线
 
-**Files:**
+**文件：**
 
-- Modify: `deno.json`
-- Modify: `playwright.config.ts`
-- Modify if failures are reproduced: `tests/e2e/**/*.spec.ts`
-- Modify if failures are reproduced: `tests/pages/*.ts`
+- 修改：`deno.json`
+- 修改：`playwright.config.ts`
+- 如果重现失败则修改：`tests/e2e/**/*.spec.ts`
+- 如果重现失败则修改：`tests/pages/*.ts`
 
-- [ ] **Step 1: Add a Playwright discovery gate**
+- [ ] **步骤 1：添加 Playwright 发现门禁**
 
-Add:
+添加：
 
 ```json
 "e2e:list": "deno run -A --node-modules-dir=auto npm:@playwright/test@^1.52.0 test --list"
 ```
 
-Pin the same Playwright range in `e2e` and `e2e:install`.
+在 `e2e` 和 `e2e:install` 中固定相同的 Playwright 版本范围。
 
-- [ ] **Step 2: Verify configuration and test discovery**
+- [ ] **步骤 2：验证配置和测试发现**
 
-Run:
+运行：
 
 ```powershell
 deno task e2e:list
 ```
 
-Expected: four E2E tests are listed without config or import errors.
+预期：列出四个 E2E 测试，无配置或导入错误。
 
-- [ ] **Step 3: Install Chromium if required**
+- [ ] **步骤 3：按需安装 Chromium**
 
-Run:
+运行：
 
 ```powershell
 deno task e2e:install
 ```
 
-- [ ] **Step 4: Run E2E against the isolated database**
+- [ ] **步骤 4：对隔离数据库运行 E2E**
 
-With the test `DATABASE_URL` still set, run:
+在测试 `DATABASE_URL` 仍设置的情况下，运行：
 
 ```powershell
 deno task e2e
 ```
 
-Expected: authentication and portal Sanger workflows pass. Fix only failures
-reproduced by this run.
+预期：认证和 portal Sanger 工作流通过。仅修复此运行重现的失败。
 
-- [ ] **Step 5: Commit**
+- [ ] **步骤 5：提交**
 
 ```powershell
 git add deno.json deno.lock playwright.config.ts tests/e2e tests/pages
 git commit -m "test: stabilize playwright e2e baseline"
 ```
 
-### Task 4: Final Verification
+### 任务 4：最终验证
 
-**Files:**
+**文件：**
 
-- Modify only files required by fresh verification failures.
+- 仅修改新验证失败所需的文件。
 
-- [ ] **Step 1: Run every repository gate**
+- [ ] **步骤 1：运行每个仓库门禁**
 
 ```powershell
 deno fmt
@@ -207,17 +200,15 @@ deno task e2e:list
 deno task e2e
 ```
 
-- [ ] **Step 2: Review repository state**
+- [ ] **步骤 2：审查仓库状态**
 
 ```powershell
 git status --short
 git log -5 --oneline
 ```
 
-Expected: only deliberately uncommitted generated artifacts may remain, and they
-must be ignored or excluded from commits.
+预期：只有有意未提交的生成产物可能残留，且必须被忽略或排除在提交之外。
 
-- [ ] **Step 3: Commit any verification-only correction**
+- [ ] **步骤 3：提交任何仅验证的修正**
 
-Use a narrowly scoped message describing the actual correction. Do not create an
-empty completion commit.
+使用描述实际修正的精确范围消息。不要创建空的完成提交。

@@ -38,13 +38,15 @@ export const handler = define.handlers({
 export default define.page<typeof handler>(({ data }) => {
   return (
     <div>
-      <div class="sams-page-header">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-          <div class="sams-eyebrow">user management</div>
-          <h1 class="sams-page-title-gradient">用户管理</h1>
-          <p class="sams-page-subtitle">管理系统账号与角色权限</p>
+          <div class="text-xs font-semibold uppercase tracking-wider text-primary mb-1">
+            user management
+          </div>
+          <h1 class="text-2xl font-bold gradient-title">用户管理</h1>
+          <p class="text-sm text-base-content/60">管理系统账号与角色权限</p>
         </div>
-        <a href="/admin/users/new" class="sams-btn sams-btn-primary">
+        <a href="/admin/users/new" class="btn btn-primary">
           <svg
             width="14"
             height="14"
@@ -62,8 +64,11 @@ export default define.page<typeof handler>(({ data }) => {
         </a>
       </div>
 
-      <div class="sams-card" style="margin-bottom: 1rem;">
-        <div class="sams-card-body" style="padding: 1rem 1.5rem;">
+      <div
+        class="card bg-base-100 border border-base-300"
+        style="margin-bottom: 1rem;"
+      >
+        <div class="p-4" style="padding: 1rem 1.5rem;">
           <form
             method="GET"
             style="display: flex; gap: 0.75rem; align-items: center;"
@@ -87,7 +92,7 @@ export default define.page<typeof handler>(({ data }) => {
                 name="q"
                 value={data.q}
                 placeholder="搜索用户名 / 邮箱 / 显示名..."
-                class="sams-input"
+                class="input input-bordered w-full"
                 style="padding-left: 2.25rem;"
               />
             </div>
@@ -101,15 +106,15 @@ export default define.page<typeof handler>(({ data }) => {
               />
               已删除
             </label>
-            <button type="submit" class="sams-btn sams-btn-secondary">
+            <button type="submit" class="btn btn-secondary">
               搜索
             </button>
           </form>
         </div>
       </div>
 
-      <div class="sams-card">
-        <table class="sams-table">
+      <div class="card bg-base-100 border border-base-300">
+        <table class="table table-zebra">
           <thead>
             <tr>
               <th>用户名</th>
@@ -127,7 +132,7 @@ export default define.page<typeof handler>(({ data }) => {
                 <td>
                   <a
                     href={`/admin/users/${u.id}`}
-                    class="sams-link"
+                    class="link link-primary"
                     style="font-weight: 500; font-family: 'JetBrains Mono', monospace; font-size: 0.82rem;"
                   >
                     {u.username}
@@ -141,7 +146,7 @@ export default define.page<typeof handler>(({ data }) => {
                   {u.roles.map((r) => (
                     <span
                       key={r}
-                      class="sams-badge sams-badge-blue"
+                      class="badge badge-info"
                       style="margin-right: 0.25rem;"
                     >
                       {r}
@@ -153,12 +158,12 @@ export default define.page<typeof handler>(({ data }) => {
                 </td>
                 <td>
                   <span
-                    class={`sams-badge ${
+                    class={`badge ${
                       u.isDeleted
-                        ? "sams-badge-red"
+                        ? "badge-error"
                         : u.isActive
-                        ? "sams-badge-green"
-                        : "sams-badge-gray"
+                        ? "badge-success"
+                        : "badge-ghost"
                     }`}
                   >
                     {u.isDeleted ? "已删除" : u.isActive ? "启用" : "禁用"}
@@ -177,12 +182,16 @@ export default define.page<typeof handler>(({ data }) => {
                 <td>
                   {u.isDeleted
                     ? (
-                      <form method="POST" style="display: inline;">
+                      <form
+                        method="POST"
+                        f-client-nav={false}
+                        style="display: inline;"
+                      >
                         <input type="hidden" name="intent" value="restore" />
                         <input type="hidden" name="id" value={u.id} />
                         <button
                           type="submit"
-                          class="sams-btn sams-btn-primary"
+                          class="btn btn-primary"
                           style="padding: 0.25rem 0.625rem; font-size: 0.78rem;"
                           onclick="return confirm('确定要恢复该用户吗？')"
                         >
@@ -193,7 +202,7 @@ export default define.page<typeof handler>(({ data }) => {
                     : (
                       <a
                         href={`/admin/users/${u.id}`}
-                        class="sams-btn sams-btn-ghost"
+                        class="btn btn-ghost"
                         style="padding: 0.25rem 0.625rem; font-size: 0.78rem;"
                       >
                         详情
@@ -205,7 +214,7 @@ export default define.page<typeof handler>(({ data }) => {
             {data.items.length === 0 && (
               <tr>
                 <td colSpan={7}>
-                  <div class="sams-empty">
+                  <div class="flex flex-col items-center gap-2 py-8 text-base-content/40">
                     <span>暂无用户数据</span>
                   </div>
                 </td>

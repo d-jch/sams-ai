@@ -1,82 +1,68 @@
-# Customer Registration Implementation Plan
+# 客户注册实现计划
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use
-> superpowers:subagent-driven-development (recommended) or
-> superpowers:executing-plans to implement this plan task-by-task. Steps use
-> checkbox (`- [ ]`) syntax for tracking.
+> **致 AI 工作者：** 必需子技能：使用
+> superpowers:subagent-driven-development（推荐）或 superpowers:executing-plans
+> 逐任务实施此计划。步骤使用复选框 (`- [ ]`) 语法进行跟踪。
 
-**Goal:** Replace customer-selected usernames with email login, require phone,
-provide immediate password confirmation feedback, and retain non-sensitive
-registration values after errors.
+**目标：**
+用邮箱登录替代客户自选用户名，要求提供手机号，提供即时密码确认反馈，并在出错后保留非敏感注册值。
 
-**Architecture:** Keep the database username contract for staff compatibility
-and generate opaque usernames for customer records. Move the registration form
-into a Preact island for client validation while keeping all authoritative
-validation in the Fresh route handler.
+**架构：**
+保留数据库用户名约定以兼容员工，并为客户记录生成不透明的用户名。将注册表单移入
+Preact island 进行客户端验证，同时将所有权威验证保留在 Fresh 路由处理器中。
 
-**Tech Stack:** Deno, Fresh 2.x, Preact islands, PostgreSQL, Playwright
+**技术栈：** Deno、Fresh 2.x、Preact islands、PostgreSQL、Playwright
 
 ---
 
-### Task 1: Describe registration behavior in E2E tests
+### 任务 1：在 E2E 测试中描述注册行为
 
-**Files:**
+**文件：**
 
-- Modify: `tests/pages/RegisterPage.ts`
-- Modify: `tests/pages/LoginPage.ts`
-- Modify: `tests/e2e/auth/register.spec.ts`
-- Modify: `tests/e2e/portal/sanger-order.spec.ts`
+- 修改：`tests/pages/RegisterPage.ts`
+- 修改：`tests/pages/LoginPage.ts`
+- 修改：`tests/e2e/auth/register.spec.ts`
+- 修改：`tests/e2e/portal/sanger-order.spec.ts`
 
-- [ ] Remove the registration username locator and add the phone and password
-      match message locators.
-- [ ] Change the registration helper to accept email and fill every required
-      customer field.
-- [ ] Add assertions for no username field, required phone, immediate mismatch
-      feedback, retained values after duplicate email, and successful email
-      login.
-- [ ] Run `deno task e2e -- tests/e2e/auth/register.spec.ts` and confirm the new
-      tests fail against the current form.
+- [ ] 移除注册用户名定位器，添加手机号和密码匹配消息定位器。
+- [ ] 更改注册辅助函数以接受邮箱并填充所有必需的客户字段。
+- [ ] 添加断言：无用户名字段、手机号必填、即时不匹配反馈、重复邮箱后保留值、邮箱登录成功。
+- [ ] 运行 `deno task e2e -- tests/e2e/auth/register.spec.ts`
+      并确认新测试在当前表单上失败。
 
-### Task 2: Implement the interactive registration form
+### 任务 2：实现交互式注册表单
 
-**Files:**
+**文件：**
 
-- Create: `islands/RegistrationForm.tsx`
-- Modify: `routes/(auth)/register.tsx`
+- 创建：`islands/RegistrationForm.tsx`
+- 修改：`routes/(auth)/register.tsx`
 
-- [ ] Define typed non-sensitive form values shared between the route and
-      island.
-- [ ] Render account and company fields in the island without a username input.
-- [ ] Track both password values with Preact state, show an inline match or
-      mismatch message once confirmation begins, and disable submission on
-      mismatch.
-- [ ] Mark phone required in HTML and keep password fields empty on every
-      render.
+- [ ] 定义路由和 island 共享的类型化非敏感表单值。
+- [ ] 在 island 中渲染账户和公司字段，不含用户名输入框。
+- [ ] 使用 Preact state
+      跟踪两个密码值，确认开始后显示内联匹配或不匹配消息，并在不匹配时禁用提交。
+- [ ] 在 HTML 中标记手机号为必填，并在每次渲染时保持密码字段为空。
 
-### Task 3: Update server-side registration and login
+### 任务 3：更新服务端注册和登录
 
-**Files:**
+**文件：**
 
-- Modify: `routes/(auth)/register.tsx`
-- Modify: `routes/(auth)/login.tsx`
+- 修改：`routes/(auth)/register.tsx`
+- 修改：`routes/(auth)/login.tsx`
 
-- [ ] Require phone and return submitted non-sensitive values with every
-      validation or duplicate-email error.
-- [ ] Generate an opaque internal username within the existing 64-character
-      database limit.
-- [ ] Check duplicate registration by email and update audit details
-      accordingly.
-- [ ] Accept either email or username in the login identifier field and update
-      labels and errors without changing staff username login.
+- [ ] 要求手机号，并在每次验证或重复邮箱错误时返回提交的非敏感值。
+- [ ] 在现有 64 字符数据库限制内生成不透明的内部用户名。
+- [ ] 通过邮箱检查重复注册，并相应更新审计详情。
+- [ ] 在登录标识符字段中接受邮箱或用户名，更新标签和错误信息，不更改员工用户名登录。
 
-### Task 4: Verify the complete change
+### 任务 4：验证完整变更
 
-**Files:**
+**文件：**
 
-- Verify all modified files.
+- 验证所有修改的文件。
 
-- [ ] Run `deno fmt`.
-- [ ] Run `deno task check`.
-- [ ] Run `deno task e2e -- tests/e2e/auth/register.spec.ts`.
-- [ ] Run `deno task e2e -- tests/e2e/portal/sanger-order.spec.ts`.
-- [ ] Inspect `git diff --check` and the final diff for accidental changes.
+- [ ] 运行 `deno fmt`。
+- [ ] 运行 `deno task check`。
+- [ ] 运行 `deno task e2e -- tests/e2e/auth/register.spec.ts`。
+- [ ] 运行 `deno task e2e -- tests/e2e/portal/sanger-order.spec.ts`。
+- [ ] 检查 `git diff --check` 和最终差异以发现意外更改。

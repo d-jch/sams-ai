@@ -1,0 +1,505 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "SAMS API",
+    "description": "Sample and Order Management System — REST API v1. Cookie-based session auth with RBAC.",
+    "version": "1.0.0",
+    "contact": { "name": "SAMS Team" }
+  },
+  "servers": [
+    { "url": "/api/v1", "description": "Current deployment (relative to host)" }
+  ],
+  "tags": [
+    { "name": "Health", "description": "Service health check" },
+    { "name": "Customers", "description": "Customer management (CRUD)" },
+    { "name": "Orders", "description": "Order lifecycle management" },
+    {
+      "name": "Samples",
+      "description": "Sample registration, status tracking, QC, chain-of-custody"
+    },
+    {
+      "name": "Results",
+      "description": "Reaction result file upload and download"
+    },
+    {
+      "name": "Portal",
+      "description": "Customer self-service portal (ownership-scoped)"
+    }
+  ],
+  "security": [{ "SessionAuth": [] }],
+  "securitySchemes": {
+    "SessionAuth": {
+      "type": "apiKey",
+      "in": "cookie",
+      "name": "sams_session",
+      "description": "HttpOnly session cookie. 8-hour TTL."
+    }
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "getHealth",
+        "summary": "Health check",
+        "tags": ["Health"],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Service is healthy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": { "type": "string", "example": "ok" },
+                    "timestamp": { "type": "string", "format": "date-time" }
+                  },
+                  "required": ["status", "timestamp"]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "description": "Standard API error envelope.",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "NOT_FOUND",
+                  "VALIDATION_ERROR",
+                  "FORBIDDEN",
+                  "UNAUTHORIZED",
+                  "CONFLICT",
+                  "BAD_REQUEST",
+                  "NO_RESULTS",
+                  "HTTP_ERROR",
+                  "INTERNAL",
+                  "INTERNAL_ERROR"
+                ]
+              },
+              "message": { "type": "string" },
+              "requestId": { "type": "string", "format": "uuid" },
+              "details": {
+                "type": "object",
+                "description": "Optional structured details from ValidationError."
+              }
+            },
+            "required": ["code"]
+          }
+        },
+        "required": ["error"]
+      },
+      "Pagination": {
+        "type": "object",
+        "description": "Pagination metadata on every list response.",
+        "properties": {
+          "page": { "type": "integer", "minimum": 1 },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 100 },
+          "total": { "type": "integer", "minimum": 0 },
+          "totalPages": { "type": "integer", "minimum": 0 }
+        },
+        "required": ["page", "limit", "total", "totalPages"]
+      },
+      "CustomerType": {
+        "type": "string",
+        "description": "Customer classification. Defaults to 'standard'.",
+        "default": "standard",
+        "enum": ["standard"]
+      },
+      "OrderStatus": {
+        "type": "string",
+        "description": "Order lifecycle status. Transitions enforced by domain layer.",
+        "enum": [
+          "draft",
+          "submitted",
+          "quoted",
+          "confirmed",
+          "in_progress",
+          "completed",
+          "cancelled",
+          "invoiced",
+          "paid"
+        ]
+      },
+      "SampleStatus": {
+        "type": "string",
+        "description": "Sample lifecycle status. Transitions enforced by domain layer.",
+        "enum": [
+          "draft",
+          "submitted",
+          "registered",
+          "received",
+          "qc_pending",
+          "qc_passed",
+          "qc_failed",
+          "in_storage",
+          "in_prep",
+          "sequencing",
+          "analysis",
+          "completed",
+          "archived",
+          "destroyed",
+          "returned"
+        ]
+      },
+      "Priority": {
+        "type": "string",
+        "description": "Order priority. Defaults to 'normal'.",
+        "default": "normal",
+        "enum": ["low", "normal", "high", "urgent"]
+      },
+      "Customer": {
+        "type": "object",
+        "description": "Customer entity (company or lab).",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "customerCode": { "type": "string", "example": "CUST-00001" },
+          "name": { "type": "string" },
+          "type": { "$ref": "#/components/schemas/CustomerType" },
+          "contactName": { "type": "string", "nullable": true },
+          "contactEmail": {
+            "type": "string",
+            "format": "email",
+            "nullable": true
+          },
+          "contactPhone": { "type": "string", "nullable": true },
+          "address": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": true
+          },
+          "billingInfo": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": true
+          },
+          "contractType": { "type": "string", "nullable": true },
+          "isActive": { "type": "boolean" },
+          "notes": { "type": "string", "nullable": true },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "createdBy": { "type": "string", "format": "uuid" },
+          "updatedBy": { "type": "string", "format": "uuid" },
+          "deletedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "metadata": { "type": "object", "additionalProperties": true }
+        },
+        "required": [
+          "id",
+          "customerCode",
+          "name",
+          "type",
+          "isActive",
+          "createdAt",
+          "updatedAt",
+          "createdBy",
+          "updatedBy",
+          "metadata"
+        ]
+      },
+      "Order": {
+        "type": "object",
+        "description": "Order linking a customer to service items.",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "orderCode": { "type": "string", "example": "ORD-20260619-0001" },
+          "customerId": { "type": "string", "format": "uuid" },
+          "status": { "$ref": "#/components/schemas/OrderStatus" },
+          "orderDate": { "type": "string", "format": "date", "nullable": true },
+          "dueDate": { "type": "string", "format": "date", "nullable": true },
+          "completedDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "quoteAmount": { "type": "number", "nullable": true },
+          "quoteCurrency": { "type": "string", "default": "CNY" },
+          "quoteNotes": { "type": "string", "nullable": true },
+          "quoteValidUntil": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "priority": { "$ref": "#/components/schemas/Priority" },
+          "contactName": { "type": "string", "nullable": true },
+          "contactEmail": {
+            "type": "string",
+            "format": "email",
+            "nullable": true
+          },
+          "contactPhone": { "type": "string", "nullable": true },
+          "deliveryMethod": { "type": "string", "nullable": true },
+          "deliveryAddress": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": true
+          },
+          "trackingNumber": { "type": "string", "nullable": true },
+          "notes": {
+            "type": "string",
+            "nullable": true,
+            "description": "Customer-visible notes."
+          },
+          "internalNotes": {
+            "type": "string",
+            "nullable": true,
+            "description": "Staff-only notes."
+          },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "createdBy": { "type": "string", "format": "uuid" },
+          "updatedBy": { "type": "string", "format": "uuid" },
+          "deletedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "metadata": { "type": "object", "additionalProperties": true }
+        },
+        "required": [
+          "id",
+          "orderCode",
+          "customerId",
+          "status",
+          "quoteCurrency",
+          "priority",
+          "createdAt",
+          "updatedAt",
+          "createdBy",
+          "updatedBy",
+          "metadata"
+        ]
+      },
+      "OrderItem": {
+        "type": "object",
+        "description": "Line item within an order (e.g. Sanger sequencing service).",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "orderId": { "type": "string", "format": "uuid" },
+          "lineNumber": { "type": "integer", "minimum": 1 },
+          "serviceType": { "type": "string", "description": "e.g. 'sanger'." },
+          "serviceName": {
+            "type": "string",
+            "description": "e.g. 'Sanger 测序'."
+          },
+          "description": { "type": "string", "nullable": true },
+          "quantity": { "type": "integer", "minimum": 1, "default": 1 },
+          "unitPrice": { "type": "number", "nullable": true },
+          "totalPrice": { "type": "number", "nullable": true },
+          "currency": { "type": "string", "default": "CNY" },
+          "sequencingConfig": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": true
+          },
+          "status": { "type": "string", "default": "pending" },
+          "dueDate": { "type": "string", "format": "date", "nullable": true },
+          "completedDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        },
+        "required": [
+          "id",
+          "orderId",
+          "lineNumber",
+          "serviceType",
+          "serviceName",
+          "quantity",
+          "currency",
+          "status",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "Sample": {
+        "type": "object",
+        "description": "Physical sample tracked through the lab lifecycle.",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "sampleCode": { "type": "string", "example": "SAM-20260619-0001" },
+          "barcode": {
+            "type": "string",
+            "description": "Scannable barcode, defaults to sampleCode."
+          },
+          "barcodeType": { "type": "string", "default": "CODE128" },
+          "sampleTypeId": { "type": "integer" },
+          "sampleName": { "type": "string", "nullable": true },
+          "organism": { "type": "string", "nullable": true },
+          "status": { "$ref": "#/components/schemas/SampleStatus" },
+          "parentId": { "type": "string", "format": "uuid", "nullable": true },
+          "relationshipType": { "type": "string", "nullable": true },
+          "orderId": { "type": "string", "format": "uuid", "nullable": true },
+          "orderItemId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "customerId": { "type": "string", "format": "uuid" },
+          "collectionDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "collectionSite": { "type": "string", "nullable": true },
+          "receivedDate": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "receivedBy": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "volumeUl": { "type": "number", "nullable": true },
+          "concentrationNgUl": { "type": "number", "nullable": true },
+          "massNg": { "type": "number", "nullable": true },
+          "a260_280": {
+            "type": "number",
+            "nullable": true,
+            "description": "UV absorbance A260/A280."
+          },
+          "a260_230": {
+            "type": "number",
+            "nullable": true,
+            "description": "UV absorbance A260/A230."
+          },
+          "rinScore": {
+            "type": "number",
+            "nullable": true,
+            "description": "RNA integrity number."
+          },
+          "integrityStatus": { "type": "string", "nullable": true },
+          "storageLocationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "storageCondition": { "type": "string", "nullable": true },
+          "storageDate": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "qcStatus": {
+            "type": "string",
+            "description": "'passed' or 'failed'."
+          },
+          "qcDate": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "qcBy": { "type": "string", "format": "uuid", "nullable": true },
+          "qcNotes": { "type": "string", "nullable": true },
+          "expiryDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "disposedDate": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "disposedBy": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "disposalMethod": { "type": "string", "nullable": true },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "createdBy": { "type": "string", "format": "uuid" },
+          "updatedBy": { "type": "string", "format": "uuid" },
+          "deletedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "metadata": { "type": "object", "additionalProperties": true }
+        },
+        "required": [
+          "id",
+          "sampleCode",
+          "barcode",
+          "barcodeType",
+          "sampleTypeId",
+          "status",
+          "customerId",
+          "qcStatus",
+          "createdAt",
+          "updatedAt",
+          "createdBy",
+          "updatedBy",
+          "metadata"
+        ]
+      },
+      "ReactionResult": {
+        "type": "object",
+        "description": "Result file uploaded against an order-item reaction.",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "reactionId": { "type": "string", "format": "uuid" },
+          "orderId": { "type": "string", "format": "uuid" },
+          "fileKind": {
+            "type": "string",
+            "enum": ["ab1", "seq", "fasta", "pdf", "txt", "zip", "qc_report"]
+          },
+          "originalFilename": { "type": "string" },
+          "storageProvider": { "type": "string", "enum": ["local", "s3"] },
+          "storageBucket": { "type": "string", "nullable": true },
+          "storageKey": { "type": "string" },
+          "mimeType": { "type": "string" },
+          "fileSizeBytes": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "checksumSha256": { "type": "string" },
+          "uploadedBy": { "type": "string", "format": "uuid" },
+          "uploadedAt": { "type": "string", "format": "date-time" },
+          "deletedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "deletedBy": { "type": "string", "format": "uuid", "nullable": true },
+          "notes": { "type": "string", "nullable": true },
+          "metadata": { "type": "object", "additionalProperties": true }
+        },
+        "required": [
+          "id",
+          "reactionId",
+          "orderId",
+          "fileKind",
+          "originalFilename",
+          "storageProvider",
+          "storageKey",
+          "mimeType",
+          "fileSizeBytes",
+          "checksumSha256",
+          "uploadedBy",
+          "uploadedAt",
+          "metadata"
+        ]
+      }
+    }
+  }
+}

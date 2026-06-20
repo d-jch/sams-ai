@@ -56,7 +56,7 @@ export default function ReactionUploadButton(
     <div style="display: inline-flex; flex-direction: column; align-items: flex-end; gap: 0.25rem;">
       <button
         type="button"
-        class="sams-btn sams-btn-sm"
+        class="btn btn-sm"
         disabled={uploading}
         onClick={handleClick}
       >

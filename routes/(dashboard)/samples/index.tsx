@@ -30,14 +30,16 @@ export default define.page<typeof handler>(({ data }) => {
         <title>样本管理 - SAMS</title>
       </Head>
       {/* Page header */}
-      <div class="sams-page-header">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-          <div class="sams-eyebrow">sample management</div>
-          <h1 class="sams-page-title-gradient">样本管理</h1>
-          <p class="sams-page-subtitle">管理测序样本全生命周期</p>
+          <div class="text-xs font-semibold uppercase tracking-wider text-primary mb-1">
+            sample management
+          </div>
+          <h1 class="text-2xl font-bold gradient-title">样本管理</h1>
+          <p class="text-sm text-base-content/60">管理测序样本全生命周期</p>
         </div>
         <div style="display: flex; gap: 0.5rem;">
-          <a href="/samples/receive" class="sams-btn sams-btn-ghost">
+          <a href="/samples/receive" class="btn btn-ghost">
             <svg
               width="14"
               height="14"
@@ -56,7 +58,7 @@ export default define.page<typeof handler>(({ data }) => {
             </svg>
             批量接收
           </a>
-          <a href="/samples/new" class="sams-btn sams-btn-primary">
+          <a href="/samples/new" class="btn btn-primary">
             <svg
               width="14"
               height="14"
@@ -76,8 +78,11 @@ export default define.page<typeof handler>(({ data }) => {
       </div>
 
       {/* Search & Filter */}
-      <div class="sams-card" style="margin-bottom: 1rem;">
-        <div class="sams-card-body" style="padding: 1rem 1.5rem;">
+      <div
+        class="card bg-base-100 border border-base-300"
+        style="margin-bottom: 1rem;"
+      >
+        <div class="p-4" style="padding: 1rem 1.5rem;">
           <form
             method="GET"
             style="display: flex; gap: 0.75rem; align-items: center;"
@@ -101,13 +106,13 @@ export default define.page<typeof handler>(({ data }) => {
                 name="q"
                 value={data.q}
                 placeholder="搜索样本编号 / 条码 / 名称..."
-                class="sams-input"
+                class="input input-bordered w-full"
                 style="padding-left: 2.25rem;"
               />
             </div>
             <select
               name="status"
-              class="sams-select"
+              class="select select-bordered"
               style="width: auto; min-width: 140px;"
             >
               <option value="">全部状态</option>
@@ -151,7 +156,7 @@ export default define.page<typeof handler>(({ data }) => {
                 已完成
               </option>
             </select>
-            <button type="submit" class="sams-btn sams-btn-secondary">
+            <button type="submit" class="btn btn-secondary">
               <svg
                 width="14"
                 height="14"
@@ -171,8 +176,8 @@ export default define.page<typeof handler>(({ data }) => {
       </div>
 
       {/* Table */}
-      <div class="sams-card">
-        <table class="sams-table">
+      <div class="card bg-base-100 border border-base-300">
+        <table class="table table-zebra">
           <thead>
             <tr>
               <th>样本编号</th>
@@ -189,14 +194,14 @@ export default define.page<typeof handler>(({ data }) => {
                 <td>
                   <a
                     href={`/samples/${sample.id}`}
-                    class="sams-link"
+                    class="link link-primary"
                     style="font-weight: 500;"
                   >
                     {sample.sampleCode}
                   </a>
                 </td>
                 <td>
-                  <span class="sams-mono">{sample.barcode}</span>
+                  <span class="font-mono">{sample.barcode}</span>
                 </td>
                 <td>
                   {sample.sampleName ?? (
@@ -212,8 +217,7 @@ export default define.page<typeof handler>(({ data }) => {
                 <td>
                   <a
                     href={`/samples/${sample.id}`}
-                    class="sams-btn sams-btn-ghost"
-                    style="padding: 0.25rem 0.625rem; font-size: 0.78rem;"
+                    class="btn btn-ghost btn-sm"
                   >
                     详情
                   </a>
@@ -223,7 +227,7 @@ export default define.page<typeof handler>(({ data }) => {
             {data.items.length === 0 && (
               <tr>
                 <td colSpan={6}>
-                  <div class="sams-empty">
+                  <div class="flex flex-col items-center gap-2 py-8 text-base-content/40">
                     <svg
                       width="40"
                       height="40"

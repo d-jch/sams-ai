@@ -141,14 +141,14 @@ export default function ResultUpload(
   }
 
   return (
-    <div class="sams-card">
-      <div class="sams-card-header">
+    <div class="card bg-base-100 border border-base-300">
+      <div class="card-title px-6 pt-4">
         <span style="font-weight: 600; font-size: 0.9rem;">测序结果</span>
       </div>
-      <div class="sams-card-body">
+      <div class="card-body p-4">
         {error && (
           <div
-            class="sams-alert sams-alert-error"
+            class="alert alert-error"
             style="margin-bottom: 1rem;"
           >
             {error}
@@ -160,7 +160,7 @@ export default function ResultUpload(
             <div style="font-weight: 600; font-size: 0.88rem; margin-bottom: 0.5rem; color: var(--muted);">
               样品: {sampleName}
             </div>
-            <table class="sams-table">
+            <table class="table table-zebra">
               <thead>
                 <tr>
                   <th>引物</th>
@@ -228,7 +228,7 @@ export default function ResultUpload(
                             <button
                               key={kind}
                               type="button"
-                              class="sams-btn sams-btn-sm"
+                              class="btn btn-sm"
                               disabled={uploading === key}
                               onClick={() =>
                                 handleFileSelect(reaction.id, kind)}

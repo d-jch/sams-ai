@@ -1,57 +1,52 @@
-# Development Baseline Design
+# 开发基线设计
 
-## Goal
+## 目标
 
-Restore a repeatable development baseline before adding more SAMS business
-features. A developer should be able to format, lint, type-check, build,
-migrate, run integration tests, and run browser tests with documented commands.
+在添加更多 SAMS
+业务功能之前，恢复可重复的开发基线。开发者应能够使用文档化的命令进行格式化、lint、类型检查、构建、迁移、运行集成测试和运行浏览器测试。
 
-## Boundaries
+## 边界
 
-- Production type checking follows `main.ts` and its application dependency
-  graph. Playwright files are not production dependencies.
-- Playwright remains a development-only E2E runner and validates its own config
-  when tests are listed or executed.
-- PostgreSQL tests use an isolated Docker database on a dedicated host port.
-- Existing portal behavior is preserved. This cycle fixes tooling and test
-  reliability, not business workflows.
-- Generated reports, local settings, and database data are not committed.
+- 生产类型检查遵循 `main.ts` 及其应用依赖图。Playwright 文件不是生产依赖。
+- Playwright 仍然是仅开发的 E2E 运行器，在测试列出或执行时验证自身配置。
+- PostgreSQL 测试使用专用主机端口上的隔离 Docker 数据库。
+- 现有 portal 行为保持不变。此周期修复工具和测试可靠性，而非业务工作流。
+- 生成的报告、本地设置和数据库数据不提交。
 
-## Task Model
+## 任务模型
 
-`deno task check` is the fast application quality gate:
+`deno task check` 是快速应用质量门禁：
 
 1. `deno fmt --check .`
 2. `deno lint .`
 3. `deno check main.ts`
 
-Separate tasks cover the slower or environment-dependent gates:
+单独的任务覆盖较慢或环境依赖的门禁：
 
-- `deno task build` builds Fresh/Vite assets.
-- `deno task test:integration` runs PostgreSQL integration tests.
-- `deno task e2e:list` validates Playwright discovery and configuration.
-- `deno task e2e` runs browser tests.
+- `deno task build` 构建 Fresh/Vite 资产。
+- `deno task test:integration` 运行 PostgreSQL 集成测试。
+- `deno task e2e:list` 验证 Playwright 发现和配置。
+- `deno task e2e` 运行浏览器测试。
 
-Vite and Playwright commands are launched explicitly through Deno npm specifiers
-so they do not depend on globally available package binaries.
+Vite 和 Playwright 命令通过 Deno npm
+说明符显式启动，因此不依赖全局可用的包二进制文件。
 
-## Test Database
+## 测试数据库
 
-`docker-compose.test.yml` defines PostgreSQL 18 with:
+`docker-compose.test.yml` 定义 PostgreSQL 18，包含：
 
-- a repository-specific container name;
-- database and credentials used only by tests;
-- a host port that does not conflict with a default local PostgreSQL server;
-- a health check;
-- a named volume that can be removed independently.
+- 仓库特定的容器名称；
+- 仅测试使用的数据库和凭据；
+- 不与默认本地 PostgreSQL 服务器冲突的主机端口；
+- 健康检查；
+- 可独立移除的命名卷。
 
-Commands pass `DATABASE_URL` explicitly to migrations, seed, integration tests,
-and Playwright's web server. The application must never silently point E2E at a
-developer's normal database.
+命令将 `DATABASE_URL` 显式传递给迁移、种子数据、集成测试和 Playwright 的 Web
+服务器。应用绝不能静默地将 E2E 指向开发者的正常数据库。
 
-## Verification
+## 验证
 
-The baseline is complete only when these commands pass from a fresh shell:
+只有当这些命令从全新 shell 通过时，基线才算完成：
 
 ```powershell
 deno fmt
@@ -65,5 +60,4 @@ deno task e2e:list
 deno task e2e
 ```
 
-Database-dependent failures caused by application behavior must be fixed in this
-cycle. New product behavior is deferred.
+由应用行为导致的数据库依赖失败必须在此周期内修复。新产品行为被推迟。

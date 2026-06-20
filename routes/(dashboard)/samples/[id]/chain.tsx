@@ -40,18 +40,20 @@ export default define.page<typeof handler>(({ data }) => {
 
   return (
     <div>
-      <div class="sams-page-header">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-          <div class="sams-eyebrow">custody chain</div>
-          <h1 class="sams-page-title">流转链 — {sample.sampleCode}</h1>
-          <p class="sams-page-subtitle">
-            条码: <span class="sams-mono">{sample.barcode}</span>
+          <div class="text-xs font-semibold uppercase tracking-wider text-primary mb-1">
+            custody chain
+          </div>
+          <h1 class="text-2xl font-bold">流转链 — {sample.sampleCode}</h1>
+          <p class="text-sm text-base-content/60">
+            条码: <span class="font-mono">{sample.barcode}</span>
             {" · "}
             当前状态: <StatusBadge status={sample.status} size="sm" />
           </p>
         </div>
         <div style="display: flex; gap: 0.5rem;">
-          <a href={`/samples/${sample.id}`} class="sams-btn sams-btn-ghost">
+          <a href={`/samples/${sample.id}`} class="btn btn-ghost">
             <svg
               width="14"
               height="14"
@@ -69,17 +71,20 @@ export default define.page<typeof handler>(({ data }) => {
         </div>
       </div>
 
-      <div class="sams-card">
-        <div class="sams-card-header">
+      <div class="card bg-base-100 border border-base-300">
+        <div class="p-4 border-b border-base-300 font-semibold">
           <span style="font-weight: 600; font-size: 0.9rem;">流转时间线</span>
           <span style="font-size: 0.78rem; color: var(--muted);">
             {custody.length} 条记录
           </span>
         </div>
-        <div class="sams-card-body">
+        <div class="p-4">
           {custody.length === 0
             ? (
-              <div class="sams-empty" style="padding: 3rem;">
+              <div
+                class="flex flex-col items-center gap-2 py-8 text-base-content/40"
+                style="padding: 3rem;"
+              >
                 <svg
                   width="40"
                   height="40"

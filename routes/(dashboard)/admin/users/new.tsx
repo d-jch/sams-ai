@@ -1,6 +1,8 @@
 import { page } from "fresh";
 import { define } from "../../../../utils.ts";
 import { createUser, getAllRoles } from "../../../../lib/domain/user.ts";
+import { ForbiddenError } from "../../../../lib/errors.ts";
+import { hasPermission } from "../../../../lib/auth/rbac.ts";
 
 export const handler = define.handlers({
   async GET(_ctx) {
@@ -9,6 +11,10 @@ export const handler = define.handlers({
   },
 
   async POST(ctx) {
+    if (!hasPermission(ctx.state.user!.permissions, "user:create")) {
+      throw new ForbiddenError("user:create");
+    }
+
     const form = await ctx.req.formData();
     const roles = await getAllRoles();
 
@@ -42,16 +48,18 @@ export default define.page<typeof handler>(({ data }) => {
 
   return (
     <div>
-      <div class="sams-page-header">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-          <div class="sams-eyebrow">new user</div>
-          <h1 class="sams-page-title-gradient">新建用户</h1>
-          <p class="sams-page-subtitle">创建系统账号并分配角色</p>
+          <div class="text-xs font-semibold uppercase tracking-wider text-primary mb-1">
+            new user
+          </div>
+          <h1 class="text-2xl font-bold gradient-title">新建用户</h1>
+          <p class="text-sm text-base-content/60">创建系统账号并分配角色</p>
         </div>
       </div>
 
       {error && (
-        <div class="sams-alert sams-alert-error" style="margin-bottom: 1rem;">
+        <div class="alert alert-error" style="margin-bottom: 1rem;">
           <svg
             width="16"
             height="16"
@@ -71,62 +79,72 @@ export default define.page<typeof handler>(({ data }) => {
         </div>
       )}
 
-      <form method="POST" style="max-width: 40rem;">
-        <div class="sams-card">
+      <form method="POST" f-client-nav={false} style="max-width: 40rem;">
+        <div class="card bg-base-100 border border-base-300">
           <div
-            class="sams-card-body"
+            class="p-4"
             style="display: flex; flex-direction: column; gap: 1rem;"
           >
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-              <div class="sams-field">
-                <label class="sams-label">用户名 *</label>
+              <fieldset class="fieldset">
+                <label class="label">
+                  <span class="label-text">用户名 *</span>
+                </label>
                 <input
                   name="username"
                   required
-                  class="sams-input"
+                  class="input input-bordered w-full"
                   value={values?.username ?? ""}
                   placeholder="英文字母、数字"
                 />
-              </div>
-              <div class="sams-field">
-                <label class="sams-label">显示名 *</label>
+              </fieldset>
+              <fieldset class="fieldset">
+                <label class="label">
+                  <span class="label-text">显示名 *</span>
+                </label>
                 <input
                   name="displayName"
                   required
-                  class="sams-input"
+                  class="input input-bordered w-full"
                   value={values?.displayName ?? ""}
                   placeholder="中文姓名"
                 />
-              </div>
+              </fieldset>
             </div>
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-              <div class="sams-field">
-                <label class="sams-label">邮箱 *</label>
+              <fieldset class="fieldset">
+                <label class="label">
+                  <span class="label-text">邮箱 *</span>
+                </label>
                 <input
                   name="email"
                   type="email"
                   required
-                  class="sams-input"
+                  class="input input-bordered w-full"
                   value={values?.email ?? ""}
                 />
-              </div>
-              <div class="sams-field">
-                <label class="sams-label">密码 *</label>
+              </fieldset>
+              <fieldset class="fieldset">
+                <label class="label">
+                  <span class="label-text">密码 *</span>
+                </label>
                 <input
                   name="password"
                   type="password"
                   required
                   minLength={8}
-                  class="sams-input"
+                  class="input input-bordered w-full"
                   placeholder="至少 8 个字符"
                 />
-              </div>
+              </fieldset>
             </div>
 
-            <div class="sams-field">
-              <label class="sams-label">角色 *</label>
-              <select name="role" required class="sams-select">
+            <fieldset class="fieldset">
+              <label class="label">
+                <span class="label-text">角色 *</span>
+              </label>
+              <select name="role" required class="select select-bordered">
                 <option value="">请选择角色</option>
                 {roles.map((r) => (
                   <option
@@ -138,12 +156,12 @@ export default define.page<typeof handler>(({ data }) => {
                   </option>
                 ))}
               </select>
-            </div>
+            </fieldset>
 
-            <div class="sams-divider" />
+            <div class="divider" />
 
             <div style="display: flex; gap: 0.75rem;">
-              <button type="submit" class="sams-btn sams-btn-primary">
+              <button type="submit" class="btn btn-primary">
                 <svg
                   width="14"
                   height="14"
@@ -158,7 +176,7 @@ export default define.page<typeof handler>(({ data }) => {
                 </svg>
                 创建用户
               </button>
-              <a href="/admin/users" class="sams-btn sams-btn-ghost">取消</a>
+              <a href="/admin/users" class="btn btn-ghost">取消</a>
             </div>
           </div>
         </div>

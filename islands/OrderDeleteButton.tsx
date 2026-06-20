@@ -37,7 +37,7 @@ export default function OrderDeleteButton({ orderId }: OrderDeleteButtonProps) {
   return (
     <button
       type="button"
-      class="sams-btn sams-btn-danger"
+      class="btn btn-error"
       onClick={handleDelete}
       disabled={loading}
     >

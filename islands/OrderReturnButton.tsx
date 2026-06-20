@@ -41,7 +41,7 @@ export default function OrderReturnButton({ orderId }: OrderReturnButtonProps) {
   return (
     <button
       type="button"
-      class="sams-btn sams-btn-danger"
+      class="btn btn-error"
       onClick={handleReturn}
       disabled={loading}
     >

@@ -10,6 +10,13 @@ deno fmt
 deno task check
 ```
 
+## Long-Running Work
+
+For unattended or overnight execution, use `docs/claude-continuation.md` as the
+operating prompt. Claude should keep moving through the current plan, verify
+each phase, commit only verified work, and stop with `BLOCKED.md` only for true
+external blockers.
+
 ## Commands
 
 ```bash

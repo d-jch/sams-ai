@@ -1,36 +1,26 @@
-# Customer Registration Design
+# 客户注册设计
 
-## Goal
+## 目标
 
-Simplify customer registration by removing the public username field, requiring
-real contact information, validating password confirmation immediately, and
-preserving non-sensitive form values after server-side errors.
+通过移除公开用户名字段、要求真实联系信息、即时验证密码确认以及在服务端错误后保留非敏感表单值来简化客户注册。
 
-## Design
+## 设计
 
-- Customers register with email, password, real name, company, and phone.
-- The existing `users.username` column remains unchanged. Registration generates
-  an opaque, unique internal username that is never shown to the customer.
-- Login accepts either an employee username or a customer email through one
-  identifier field.
-- The registration form is a Fresh island so it can compare the two password
-  fields while the customer types. A mismatch is shown inline and prevents
-  submission.
-- Server-side validation remains authoritative. Phone, email, password, real
-  name, and company are required.
-- On a server-side error, email, real name, company, and phone are rendered back
-  into the form. Password fields are deliberately cleared.
-- Existing employee accounts and username-based login remain compatible.
+- 客户使用邮箱、密码、真实姓名、公司和手机号注册。
+- 现有的 `users.username`
+  列保持不变。注册生成一个不透明的唯一内部用户名，从不向客户展示。
+- 登录通过一个标识符字段接受员工用户名或客户邮箱。
+- 注册表单是 Fresh
+  island，因此可以在客户输入时比较两个密码字段。不匹配时内联显示并阻止提交。
+- 服务端验证保持权威性。手机号、邮箱、密码、真实姓名和公司为必填项。
+- 服务端错误时，邮箱、真实姓名、公司和手机号会回填到表单中。密码字段会被有意清空。
+- 现有员工账户和基于用户名的登录保持兼容。
 
-## Error Handling
+## 错误处理
 
-Duplicate email errors refer only to the email address. Validation errors return
-the registration page with the submitted non-sensitive values. Database and
-unexpected registration failures retain the existing generic error behavior.
+重复邮箱错误仅涉及邮箱地址。验证错误返回注册页面并携带提交的非敏感值。数据库和意外注册失败保留现有的通用错误行为。
 
-## Testing
+## 测试
 
-Playwright coverage verifies that username is absent, phone is required,
-password mismatch feedback appears immediately, submitted values survive a
-server-side duplicate-email error, customers can register without a username,
-and the resulting account can log in with email.
+Playwright
+覆盖验证：用户名不存在、手机号必填、密码不匹配反馈即时显示、提交的值在服务端重复邮箱错误后保留、客户可以无用户名注册，以及生成的账户可以使用邮箱登录。

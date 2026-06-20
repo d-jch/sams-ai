@@ -86,16 +86,18 @@ export default define.page<typeof handler>(({ data }) => {
         <title>{order.orderCode} - SAMS</title>
       </Head>
       {/* Page header */}
-      <div class="sams-page-header">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-          <div class="sams-eyebrow">order detail</div>
+          <div class="text-xs font-semibold uppercase tracking-wider text-primary mb-1">
+            order detail
+          </div>
           <h1
-            class="sams-page-title"
+            class="text-2xl font-bold"
             style="font-family: 'JetBrains Mono', monospace;"
           >
             {order.orderCode}
           </h1>
-          <p class="sams-page-subtitle">
+          <p class="text-sm text-base-content/60">
             客户: {order.customer?.name ?? order.customerId}
             {order.customer?.contactName && (
               <span style="font-weight: normal; color: var(--muted);">
@@ -121,66 +123,68 @@ export default define.page<typeof handler>(({ data }) => {
         {/* Left column */}
         <div style="display: flex; flex-direction: column; gap: 1.5rem;">
           {/* Order info */}
-          <div class="sams-card">
-            <div class="sams-card-header">
+          <div class="card bg-base-100 border border-base-300">
+            <div class="p-4 border-b border-base-300 font-semibold">
               <span style="font-weight: 600; font-size: 0.9rem;">订单信息</span>
             </div>
-            <div class="sams-card-body">
-              <div class="sams-info-row">
-                <span class="sams-info-key">订单日期</span>
-                <span class="sams-info-value">
+            <div class="p-4">
+              <div class="flex justify-between py-2 border-b border-base-300 last:border-0">
+                <span class="text-sm text-base-content/60">订单日期</span>
+                <span class="text-sm font-medium">
                   {order.orderDate
                     ? new Date(order.orderDate).toLocaleDateString("zh-CN")
                     : "—"}
                 </span>
               </div>
-              <div class="sams-info-row">
-                <span class="sams-info-key">交期</span>
-                <span class="sams-info-value">
+              <div class="flex justify-between py-2 border-b border-base-300 last:border-0">
+                <span class="text-sm text-base-content/60">交期</span>
+                <span class="text-sm font-medium">
                   {order.dueDate
                     ? new Date(order.dueDate).toLocaleDateString("zh-CN")
                     : "—"}
                 </span>
               </div>
-              <div class="sams-info-row">
-                <span class="sams-info-key">优先级</span>
-                <span class="sams-info-value">{order.priority}</span>
+              <div class="flex justify-between py-2 border-b border-base-300 last:border-0">
+                <span class="text-sm text-base-content/60">优先级</span>
+                <span class="text-sm font-medium">{order.priority}</span>
               </div>
-              <div class="sams-info-row">
-                <span class="sams-info-key">报价金额</span>
-                <span class="sams-info-value">
+              <div class="flex justify-between py-2 border-b border-base-300 last:border-0">
+                <span class="text-sm text-base-content/60">报价金额</span>
+                <span class="text-sm font-medium">
                   {order.quoteAmount
                     ? `${order.quoteAmount} ${order.quoteCurrency}`
                     : "—"}
                 </span>
               </div>
-              <div class="sams-info-row">
-                <span class="sams-info-key">联系人</span>
-                <span class="sams-info-value">{order.contactName ?? "—"}</span>
+              <div class="flex justify-between py-2 border-b border-base-300 last:border-0">
+                <span class="text-sm text-base-content/60">联系人</span>
+                <span class="text-sm font-medium">
+                  {order.contactName ?? "—"}
+                </span>
               </div>
-              <div class="sams-info-row">
-                <span class="sams-info-key">配送方式</span>
-                <span class="sams-info-value">
+              <div class="flex justify-between py-2 border-b border-base-300 last:border-0">
+                <span class="text-sm text-base-content/60">配送方式</span>
+                <span class="text-sm font-medium">
                   {order.deliveryMethod ?? "—"}
                 </span>
               </div>
               {order.notes && (
-                <div class="sams-info-row">
-                  <span class="sams-info-key">备注</span>
-                  <span class="sams-info-value">{order.notes}</span>
+                <div class="flex justify-between py-2 border-b border-base-300 last:border-0">
+                  <span class="text-sm text-base-content/60">备注</span>
+                  <span class="text-sm font-medium">{order.notes}</span>
                 </div>
               )}
             </div>
           </div>
 
           {/* Service items */}
-          <div class="sams-card">
-            <div class="sams-card-header">
+          <div class="card bg-base-100 border border-base-300">
+            <div class="p-4 border-b border-base-300 font-semibold">
               <span style="font-weight: 600; font-size: 0.9rem;">服务项目</span>
             </div>
             {order.items && order.items.length > 0
               ? (
-                <table class="sams-table">
+                <table class="table table-zebra">
                   <thead>
                     <tr>
                       <th>#</th>
@@ -218,8 +222,11 @@ export default define.page<typeof handler>(({ data }) => {
                 </table>
               )
               : (
-                <div class="sams-card-body">
-                  <div class="sams-empty" style="padding: 1rem;">
+                <div class="p-4">
+                  <div
+                    class="flex flex-col items-center gap-2 py-8 text-base-content/40"
+                    style="padding: 1rem;"
+                  >
                     <span>暂无服务项目</span>
                   </div>
                 </div>
@@ -229,34 +236,34 @@ export default define.page<typeof handler>(({ data }) => {
 
         {/* Right column */}
         <div style="display: flex; flex-direction: column; gap: 1.5rem;">
-          <div class="sams-card">
-            <div class="sams-card-header">
+          <div class="card bg-base-100 border border-base-300">
+            <div class="p-4 border-b border-base-300 font-semibold">
               <span style="font-weight: 600; font-size: 0.9rem;">时间线</span>
             </div>
-            <div class="sams-card-body">
-              <div class="sams-info-row">
-                <span class="sams-info-key">创建</span>
+            <div class="p-4">
+              <div class="flex justify-between py-2 border-b border-base-300 last:border-0">
+                <span class="text-sm text-base-content/60">创建</span>
                 <span
-                  class="sams-info-value"
+                  class="text-sm font-medium"
                   style="font-family: 'JetBrains Mono', monospace; font-size: 0.78rem;"
                 >
                   {new Date(order.createdAt).toLocaleString("zh-CN")}
                 </span>
               </div>
-              <div class="sams-info-row">
-                <span class="sams-info-key">更新</span>
+              <div class="flex justify-between py-2 border-b border-base-300 last:border-0">
+                <span class="text-sm text-base-content/60">更新</span>
                 <span
-                  class="sams-info-value"
+                  class="text-sm font-medium"
                   style="font-family: 'JetBrains Mono', monospace; font-size: 0.78rem;"
                 >
                   {new Date(order.updatedAt).toLocaleString("zh-CN")}
                 </span>
               </div>
               {order.completedDate && (
-                <div class="sams-info-row">
-                  <span class="sams-info-key">完成</span>
+                <div class="flex justify-between py-2 border-b border-base-300 last:border-0">
+                  <span class="text-sm text-base-content/60">完成</span>
                   <span
-                    class="sams-info-value"
+                    class="text-sm font-medium"
                     style="font-family: 'JetBrains Mono', monospace; font-size: 0.78rem;"
                   >
                     {new Date(order.completedDate).toLocaleDateString("zh-CN")}
@@ -270,15 +277,16 @@ export default define.page<typeof handler>(({ data }) => {
 
       {/* Sanger reactions */}
       {order.items?.some((item) => item.serviceType === "sanger") && (
-        <div class="sams-card" style="margin-top: 1.5rem;">
-          <div class="sams-card-header">
+        <div
+          class="card bg-base-100 border border-base-300"
+          style="margin-top: 1.5rem;"
+        >
+          <div class="p-4 border-b border-base-300 font-semibold">
             <span style="font-weight: 600; font-size: 0.9rem;">
               Sanger 测序反应
             </span>
           </div>
-          {order.items.filter((item) =>
-            item.serviceType === "sanger"
-          ).map(
+          {order.items.filter((item) => item.serviceType === "sanger").map(
             (item) => {
               const reactions = item.sequencingConfig?.reactions as
                 | {
@@ -295,7 +303,7 @@ export default define.page<typeof handler>(({ data }) => {
                 | undefined ?? [];
               return (
                 <div key={item.id} style="overflow-x: auto;">
-                  <table class="sams-table">
+                  <table class="table table-zebra">
                     <thead>
                       <tr>
                         <th>#</th>
@@ -371,22 +379,28 @@ export default define.page<typeof handler>(({ data }) => {
       )}
 
       {/* Related samples */}
-      <div class="sams-card" style="margin-top: 1.5rem;">
-        <div class="sams-card-header">
+      <div
+        class="card bg-base-100 border border-base-300"
+        style="margin-top: 1.5rem;"
+      >
+        <div class="p-4 border-b border-base-300 font-semibold">
           <span style="font-weight: 600; font-size: 0.9rem;">
             关联样本 ({samples.length})
           </span>
         </div>
         {samples.length === 0
           ? (
-            <div class="sams-card-body">
-              <div class="sams-empty" style="padding: 1rem;">
+            <div class="p-4">
+              <div
+                class="flex flex-col items-center gap-2 py-8 text-base-content/40"
+                style="padding: 1rem;"
+              >
                 <span>暂无样本记录</span>
               </div>
             </div>
           )
           : (
-            <table class="sams-table">
+            <table class="table table-zebra">
               <thead>
                 <tr>
                   <th>条码</th>
@@ -410,7 +424,7 @@ export default define.page<typeof handler>(({ data }) => {
                   <tr key={s.id}>
                     <td>
                       <span
-                        class="sams-mono"
+                        class="font-mono"
                         style="font-weight: 500;"
                       >
                         {s.barcode}

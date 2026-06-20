@@ -27,6 +27,7 @@
     "@std/fs": "jsr:@std/fs@^1.0.24",
     "@std/path": "jsr:@std/path@^1.1.5",
     "@tailwindcss/vite": "npm:@tailwindcss/vite@^4.3.0",
+    "daisyui": "npm:daisyui@^5.5.23",
     "fresh": "jsr:@fresh/core@^2.3.3",
     "preact": "npm:preact@^10.29.1",
     "@preact/signals": "npm:@preact/signals@^2.9.0",

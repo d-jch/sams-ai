@@ -14,6 +14,7 @@ import {
   clearLoginRateLimit,
 } from "../../lib/auth/ratelimit.ts";
 import { getAuthenticatedHome } from "../../lib/auth/access.ts";
+import ThemeToggle from "../../islands/ThemeToggle.tsx";
 
 const IS_PRODUCTION = Deno.env.get("DENO_ENV") === "production";
 const SECURE_FLAG = IS_PRODUCTION ? "; Secure" : "";
@@ -105,32 +106,29 @@ export const handler = define.handlers({
 
 export default define.page<typeof handler>(({ data }) => {
   return (
-    <div class="sams-auth-page">
+    <div class="flex items-center justify-center min-h-screen bg-base-200">
       <Head>
         <title>登录 - SAMS</title>
       </Head>
-      <div class="sams-auth-card">
+      <div class="card bg-base-100 border border-base-300 shadow-md w-full max-w-sm p-6 relative">
+        {/* Theme toggle */}
+        <div class="absolute top-3 right-3">
+          <ThemeToggle />
+        </div>
         {/* Logo */}
-        <div style="text-align: center; margin-bottom: 2rem;">
-          <div style="display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 12px; background: linear-gradient(135deg, #38bdf8, #4ade80); margin-bottom: 0.75rem;">
-            <span style="font-family: 'JetBrains Mono', monospace; font-size: 1.25rem; font-weight: 700; color: #020817;">
-              S
-            </span>
+        <div class="text-center mb-8">
+          <div class="logo-mark mx-auto mb-3 text-xl">
+            S
           </div>
-          <h1 style="font-size: 1.5rem; font-weight: 700; color: var(--text); margin: 0; letter-spacing: -0.02em;">
-            SAMS
-          </h1>
-          <p style="font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--muted); margin-top: 0.25rem; letter-spacing: 0.06em;">
+          <h1 class="text-2xl font-bold tracking-tight">SAMS</h1>
+          <p class="font-mono text-xs text-base-content/50 mt-1 tracking-widest">
             测序实验室管理系统
           </p>
         </div>
 
         {/* Error */}
         {data.error && (
-          <div
-            class="sams-alert sams-alert-error"
-            style="margin-bottom: 1.25rem;"
-          >
+          <div class="alert alert-error mb-5">
             <svg
               width="16"
               height="16"
@@ -140,7 +138,7 @@ export default define.page<typeof handler>(({ data }) => {
               stroke-width="2"
               stroke-linecap="round"
               stroke-linejoin="round"
-              style="flex-shrink: 0; margin-top: 1px;"
+              class="shrink-0"
             >
               <circle cx="12" cy="12" r="10" />
               <line x1="15" y1="9" x2="9" y2="15" />
@@ -151,54 +149,45 @@ export default define.page<typeof handler>(({ data }) => {
         )}
 
         {/* Form */}
-        <form method="POST">
-          <div class="sams-field">
-            <label for="identifier" class="sams-label">邮箱或用户名</label>
+        <form method="POST" f-client-nav={false}>
+          <fieldset class="fieldset mb-4">
+            <legend class="fieldset-legend">邮箱或用户名</legend>
             <input
               type="text"
               id="identifier"
               name="identifier"
               required
-              class="sams-input"
+              class="input w-full"
               placeholder="请输入邮箱或用户名"
             />
-          </div>
-          <div class="sams-field">
-            <label for="password" class="sams-label">密码</label>
+          </fieldset>
+          <fieldset class="fieldset mb-2">
+            <legend class="fieldset-legend">密码</legend>
             <input
               type="password"
               id="password"
               name="password"
               required
-              class="sams-input"
+              class="input w-full"
               placeholder="请输入密码"
             />
-          </div>
-          <button
-            type="submit"
-            class="sams-btn sams-btn-primary"
-            style="width: 100%; margin-top: 0.5rem; padding: 0.625rem;"
-          >
+          </fieldset>
+          <button type="submit" class="btn btn-primary w-full mt-2">
             登录
           </button>
         </form>
 
-        <p style="text-align: center; margin-top: 1rem; font-size: 0.82rem; color: var(--muted);">
+        <p class="text-center mt-4 text-sm text-base-content/60">
           还没有账户？{" "}
-          <a
-            href="/register"
-            style="color: var(--accent); text-decoration: none; font-weight: 500;"
-          >
+          <a href="/register" class="link link-primary font-medium">
             立即注册
           </a>
         </p>
 
         {/* Footer */}
-        <div style="text-align: center; margin-top: 1.5rem;">
-          <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.65rem; color: var(--muted);">
-            SAMS v1.0 · Sequencing Lab Management
-          </span>
-        </div>
+        <p class="text-center mt-6 font-mono text-xs text-base-content/40">
+          SAMS v1.0 · Sequencing Lab Management
+        </p>
       </div>
     </div>
   );

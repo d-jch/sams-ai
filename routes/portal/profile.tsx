@@ -92,17 +92,19 @@ export default define.page<typeof handler>(({ data }) => {
       <Head>
         <title>个人信息 - SAMS</title>
       </Head>
-      <div class="sams-page-header">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-          <div class="sams-eyebrow">profile settings</div>
-          <h1 class="sams-page-title-gradient">个人信息</h1>
-          <p class="sams-page-subtitle">管理您的联系方式和单位信息</p>
+          <div class="text-xs font-semibold uppercase tracking-wider text-primary mb-1">
+            profile settings
+          </div>
+          <h1 class="text-2xl font-bold gradient-title">个人信息</h1>
+          <p class="text-sm text-base-content/60">管理您的联系方式和单位信息</p>
         </div>
       </div>
 
       {success && (
         <div
-          class="sams-alert sams-alert-success"
+          class="alert alert-success"
           style="margin-bottom: 1.25rem;"
         >
           <svg
@@ -122,7 +124,7 @@ export default define.page<typeof handler>(({ data }) => {
       )}
       {error && (
         <div
-          class="sams-alert sams-alert-error"
+          class="alert alert-error"
           style="margin-bottom: 1.25rem;"
         >
           <svg
@@ -143,9 +145,9 @@ export default define.page<typeof handler>(({ data }) => {
         </div>
       )}
 
-      <form method="POST" style="max-width: 40rem;">
-        <div class="sams-form-card">
-          <div class="sams-form-header">
+      <form method="POST" f-client-nav={false} style="max-width: 40rem;">
+        <div class="card bg-base-100 border border-base-300">
+          <div class="p-4 border-b border-base-300 font-semibold">
             <svg
               width="16"
               height="16"
@@ -161,55 +163,63 @@ export default define.page<typeof handler>(({ data }) => {
             </svg>
             <span>基本信息</span>
           </div>
-          <div class="sams-form-body">
+          <div class="p-4">
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-              <div class="sams-field">
-                <label class="sams-label">您的姓名 *</label>
+              <fieldset class="fieldset">
+                <label class="label">
+                  <span class="label-text">您的姓名 *</span>
+                </label>
                 <input
                   name="displayName"
                   required
-                  class="sams-input"
+                  class="input input-bordered w-full"
                   placeholder="真实姓名"
                   value={customer?.contact_name ?? ""}
                 />
-              </div>
-              <div class="sams-field">
-                <label class="sams-label">所在单位 / 公司 *</label>
+              </fieldset>
+              <fieldset class="fieldset">
+                <label class="label">
+                  <span class="label-text">所在单位 / 公司 *</span>
+                </label>
                 <input
                   name="companyName"
                   required
-                  class="sams-input"
+                  class="input input-bordered w-full"
                   placeholder="单位或公司全称"
                   value={customer?.name ?? ""}
                 />
-              </div>
+              </fieldset>
             </div>
-            <div class="sams-field">
-              <label class="sams-label">联系电话</label>
+            <fieldset class="fieldset">
+              <label class="label">
+                <span class="label-text">联系电话</span>
+              </label>
               <input
                 name="contactPhone"
                 type="tel"
-                class="sams-input"
+                class="input input-bordered w-full"
                 placeholder="选填"
                 value={customer?.contact_phone ?? ""}
               />
-            </div>
-            <div class="sams-field">
-              <label class="sams-label">备注</label>
+            </fieldset>
+            <fieldset class="fieldset">
+              <label class="label">
+                <span class="label-text">备注</span>
+              </label>
               <textarea
                 name="notes"
                 rows={3}
-                class="sams-textarea"
+                class="textarea textarea-bordered w-full"
                 placeholder="其他需要备注的信息"
               >
                 {customer?.notes ?? ""}
               </textarea>
-            </div>
+            </fieldset>
           </div>
         </div>
 
         <div style="display: flex; gap: 0.75rem; align-items: center;">
-          <button type="submit" class="sams-btn sams-btn-primary">
+          <button type="submit" class="btn btn-primary">
             <svg
               width="14"
               height="14"

@@ -11,13 +11,15 @@ export const handler = define.handlers({
 export default define.page<typeof handler>(() => {
   return (
     <div>
-      <div class="sams-page-header">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-          <div class="sams-eyebrow">batch receive</div>
-          <h1 class="sams-page-title-gradient">批量接收</h1>
-          <p class="sams-page-subtitle">扫描条码快速接收样本入库</p>
+          <div class="text-xs font-semibold uppercase tracking-wider text-primary mb-1">
+            batch receive
+          </div>
+          <h1 class="text-2xl font-bold gradient-title">批量接收</h1>
+          <p class="text-sm text-base-content/60">扫描条码快速接收样本入库</p>
         </div>
-        <a href="/samples" class="sams-btn sams-btn-ghost">
+        <a href="/samples" class="btn btn-ghost">
           <svg
             width="14"
             height="14"

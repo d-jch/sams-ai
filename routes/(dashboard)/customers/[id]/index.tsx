@@ -14,17 +14,19 @@ export default define.page<typeof handler>(({ data }) => {
   return (
     <div>
       {/* Page header */}
-      <div class="sams-page-header">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-          <div class="sams-eyebrow">customer detail</div>
-          <h1 class="sams-page-title">{customer.name}</h1>
-          <p class="sams-page-subtitle">
-            <span class="sams-mono">{customer.customerCode}</span>
+          <div class="text-xs font-semibold uppercase tracking-wider text-primary mb-1">
+            customer detail
+          </div>
+          <h1 class="text-2xl font-bold">{customer.name}</h1>
+          <p class="text-sm text-base-content/60">
+            <span class="font-mono">{customer.customerCode}</span>
           </p>
         </div>
         <a
           href={`/customers/${customer.id}/edit`}
-          class="sams-btn sams-btn-primary"
+          class="btn btn-primary"
         >
           <svg
             width="14"
@@ -45,59 +47,61 @@ export default define.page<typeof handler>(({ data }) => {
 
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
         {/* Basic info */}
-        <div class="sams-card">
-          <div class="sams-card-header">
+        <div class="card bg-base-100 border border-base-300">
+          <div class="p-4 border-b border-base-300 font-semibold">
             <span style="font-weight: 600; font-size: 0.9rem;">基本信息</span>
           </div>
-          <div class="sams-card-body">
-            <div class="sams-info-row">
-              <span class="sams-info-key">类型</span>
-              <span class="sams-info-value">{customer.type}</span>
+          <div class="p-4">
+            <div class="flex justify-between py-2 border-b border-base-300 last:border-0">
+              <span class="text-sm text-base-content/60">类型</span>
+              <span class="text-sm font-medium">{customer.type}</span>
             </div>
-            <div class="sams-info-row">
-              <span class="sams-info-key">合同类型</span>
-              <span class="sams-info-value">
+            <div class="flex justify-between py-2 border-b border-base-300 last:border-0">
+              <span class="text-sm text-base-content/60">合同类型</span>
+              <span class="text-sm font-medium">
                 {customer.contractType ?? "—"}
               </span>
             </div>
-            <div class="sams-info-row">
-              <span class="sams-info-key">状态</span>
-              <span class="sams-info-value">
+            <div class="flex justify-between py-2 border-b border-base-300 last:border-0">
+              <span class="text-sm text-base-content/60">状态</span>
+              <span class="text-sm font-medium">
                 <span
-                  class={`sams-badge ${
-                    customer.isActive ? "sams-badge-green" : "sams-badge-gray"
+                  class={`badge ${
+                    customer.isActive ? "badge-success" : "badge-ghost"
                   }`}
                 >
                   {customer.isActive ? "活跃" : "停用"}
                 </span>
               </span>
             </div>
-            <div class="sams-info-row">
-              <span class="sams-info-key">备注</span>
-              <span class="sams-info-value">{customer.notes ?? "—"}</span>
+            <div class="flex justify-between py-2 border-b border-base-300 last:border-0">
+              <span class="text-sm text-base-content/60">备注</span>
+              <span class="text-sm font-medium">{customer.notes ?? "—"}</span>
             </div>
           </div>
         </div>
 
         {/* Contact info */}
-        <div class="sams-card">
-          <div class="sams-card-header">
+        <div class="card bg-base-100 border border-base-300">
+          <div class="p-4 border-b border-base-300 font-semibold">
             <span style="font-weight: 600; font-size: 0.9rem;">联系信息</span>
           </div>
-          <div class="sams-card-body">
-            <div class="sams-info-row">
-              <span class="sams-info-key">联系人</span>
-              <span class="sams-info-value">{customer.contactName ?? "—"}</span>
+          <div class="p-4">
+            <div class="flex justify-between py-2 border-b border-base-300 last:border-0">
+              <span class="text-sm text-base-content/60">联系人</span>
+              <span class="text-sm font-medium">
+                {customer.contactName ?? "—"}
+              </span>
             </div>
-            <div class="sams-info-row">
-              <span class="sams-info-key">邮箱</span>
-              <span class="sams-info-value">
+            <div class="flex justify-between py-2 border-b border-base-300 last:border-0">
+              <span class="text-sm text-base-content/60">邮箱</span>
+              <span class="text-sm font-medium">
                 {customer.contactEmail ?? "—"}
               </span>
             </div>
-            <div class="sams-info-row">
-              <span class="sams-info-key">电话</span>
-              <span class="sams-info-value">
+            <div class="flex justify-between py-2 border-b border-base-300 last:border-0">
+              <span class="text-sm text-base-content/60">电话</span>
+              <span class="text-sm font-medium">
                 {customer.contactPhone ?? "—"}
               </span>
             </div>
@@ -105,20 +109,26 @@ export default define.page<typeof handler>(({ data }) => {
         </div>
 
         {/* Contacts list */}
-        <div class="sams-card" style="grid-column: 1 / -1;">
-          <div class="sams-card-header">
+        <div
+          class="card bg-base-100 border border-base-300"
+          style="grid-column: 1 / -1;"
+        >
+          <div class="p-4 border-b border-base-300 font-semibold">
             <span style="font-weight: 600; font-size: 0.9rem;">联系人列表</span>
           </div>
           {customer.contacts.length === 0
             ? (
-              <div class="sams-card-body">
-                <div class="sams-empty" style="padding: 1rem;">
+              <div class="p-4">
+                <div
+                  class="flex flex-col items-center gap-2 py-8 text-base-content/40"
+                  style="padding: 1rem;"
+                >
                   <span>暂无联系人</span>
                 </div>
               </div>
             )
             : (
-              <table class="sams-table">
+              <table class="table table-zebra">
                 <thead>
                   <tr>
                     <th>姓名</th>
@@ -134,7 +144,7 @@ export default define.page<typeof handler>(({ data }) => {
                         <span style="font-weight: 500;">{c.name}</span>
                         {c.isPrimary && (
                           <span
-                            class="sams-badge sams-badge-blue"
+                            class="badge badge-info"
                             style="margin-left: 0.5rem;"
                           >
                             主要

@@ -180,57 +180,73 @@ export default define.page<typeof handler>(({ data }) => {
       <Head>
         <title>{draftOrderId ? "编辑订单" : "提交订单"} - SAMS</title>
       </Head>
-      <div class="sams-page-header">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-          <div class="sams-eyebrow">new order</div>
-          <h1 class="sams-page-title-gradient">提交订单</h1>
+          <div class="text-xs font-semibold uppercase tracking-wider text-primary mb-1">
+            new order
+          </div>
+          <h1 class="text-2xl font-bold gradient-title">提交订单</h1>
         </div>
       </div>
 
       {error && (
-        <div class="sams-alert sams-alert-error">
+        <div class="alert alert-error">
           <span>{error}</span>
         </div>
       )}
 
-      <form method="POST">
+      <form method="POST" f-client-nav={false}>
         <input
           type="hidden"
           name="draft_order_id"
           id="draft_order_id"
           value={draftOrderId}
         />
-        <div class="sams-form-card">
-          <div class="sams-form-header">
+        <div class="card bg-base-100 border border-base-300">
+          <div class="p-4 border-b border-base-300 font-semibold">
             <span>测序服务</span>
           </div>
-          <div class="sams-form-body">
-            <div class="sams-grid-3">
-              <div class="sams-field">
-                <label class="sams-label">服务分类</label>
-                <input class="sams-input" value="一代测序" disabled />
-              </div>
-              <div class="sams-field">
-                <label class="sams-label">测序类型</label>
-                <input class="sams-input" value="Sanger 测序" disabled />
-              </div>
-              <div class="sams-field">
-                <label class="sams-label">订单备注</label>
+          <div class="p-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <fieldset class="fieldset">
+                <label class="label">
+                  <span class="label-text">服务分类</span>
+                </label>
+                <input
+                  class="input input-bordered w-full"
+                  value="一代测序"
+                  disabled
+                />
+              </fieldset>
+              <fieldset class="fieldset">
+                <label class="label">
+                  <span class="label-text">测序类型</span>
+                </label>
+                <input
+                  class="input input-bordered w-full"
+                  value="Sanger 测序"
+                  disabled
+                />
+              </fieldset>
+              <fieldset class="fieldset">
+                <label class="label">
+                  <span class="label-text">订单备注</span>
+                </label>
                 <input
                   name="notes"
-                  class="sams-input"
+                  class="input input-bordered w-full"
                   value={notes}
                 />
-              </div>
+              </fieldset>
             </div>
           </div>
         </div>
 
-        <div class="sams-form-card">
-          <div class="sams-form-header">
+        <div class="card bg-base-100 border border-base-300">
+          <div class="p-4 border-b border-base-300 font-semibold">
             <span>Sanger 测序反应</span>
           </div>
-          <div class="sams-form-body">
+          <div class="p-4">
             <SangerReactionTable initialRows={initialReactions ?? undefined} />
           </div>
         </div>
@@ -239,7 +255,7 @@ export default define.page<typeof handler>(({ data }) => {
           <button
             type="button"
             id="save-draft-btn"
-            class="sams-btn sams-btn-secondary"
+            class="btn btn-secondary"
           >
             保存草稿
           </button>
@@ -247,11 +263,11 @@ export default define.page<typeof handler>(({ data }) => {
             type="submit"
             name="intent"
             value="submit"
-            class="sams-btn sams-btn-primary"
+            class="btn btn-primary"
           >
             提交订单
           </button>
-          <a href="/portal/my-orders" class="sams-btn sams-btn-ghost">
+          <a href="/portal/my-orders" class="btn btn-ghost">
             取消
           </a>
         </div>

@@ -113,15 +113,15 @@ export const handler = define.handlers({
 
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
-    <div class="sams-info-row">
-      <span class="sams-info-key">{label}</span>
-      <span class="sams-info-value">{value}</span>
+    <div class="flex justify-between py-2 border-b border-base-300 last:border-0">
+      <span class="text-sm text-base-content/60">{label}</span>
+      <span class="text-sm font-medium">{value}</span>
     </div>
   );
 }
 
 function formatDate(value: string | Date | null | undefined) {
-  if (!value) return "—";
+  if (!value) return "--";
   if (value instanceof Date) return value.toISOString().slice(0, 10);
   return value.slice(0, 10);
 }
@@ -146,7 +146,7 @@ export default define.page<typeof handler>(({ data }) => {
   const { order, items, samples, reactions: resultReactions } = data;
   const hasResults = resultReactions.some((r) => r.results.length > 0);
 
-  // Build lookup: "orderItemId:reactionIndex" → reaction
+  // Build lookup: "orderItemId:reactionIndex" -> reaction
   const reactionMap = new Map<string, typeof resultReactions[number]>();
   for (const r of resultReactions) {
     reactionMap.set(`${r.orderItemId}:${r.reactionIndex}`, r);
@@ -154,14 +154,16 @@ export default define.page<typeof handler>(({ data }) => {
 
   return (
     <div>
-      <div class="sams-page-header">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-          <div class="sams-eyebrow">order detail</div>
-          <h1 class="sams-page-title-gradient">
-            订单 <span class="sams-mono">{order.order_code}</span>
+          <div class="text-xs font-semibold uppercase tracking-wider text-primary mb-1">
+            order detail
+          </div>
+          <h1 class="text-2xl font-bold gradient-title">
+            订单 <span class="font-mono">{order.order_code}</span>
           </h1>
           {order.status !== "draft" && (
-            <p class="sams-page-subtitle">
+            <p class="text-sm text-base-content/60">
               下单日期：{formatDate(order.order_date)}
             </p>
           )}
@@ -172,9 +174,9 @@ export default define.page<typeof handler>(({ data }) => {
         </div>
       </div>
 
-      <div class="sams-detail-grid">
-        <div class="sams-section-card">
-          <div class="sams-section-header">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="card bg-base-100 border border-base-300">
+          <div class="p-4 border-b border-base-300 font-semibold flex items-center gap-2">
             <svg
               width="16"
               height="16"
@@ -193,7 +195,7 @@ export default define.page<typeof handler>(({ data }) => {
             </svg>
             <span>订单信息</span>
           </div>
-          <div class="sams-section-body">
+          <div class="p-4">
             <InfoRow label="订单编号" value={order.order_code} />
             <InfoRow label="状态" value={order.status} />
             <InfoRow label="优先级" value={order.priority} />
@@ -214,8 +216,8 @@ export default define.page<typeof handler>(({ data }) => {
           </div>
         </div>
 
-        <div class="sams-section-card">
-          <div class="sams-section-header">
+        <div class="card bg-base-100 border border-base-300">
+          <div class="p-4 border-b border-base-300 font-semibold flex items-center gap-2">
             <svg
               width="16"
               height="16"
@@ -231,7 +233,7 @@ export default define.page<typeof handler>(({ data }) => {
             </svg>
             <span>时间线</span>
           </div>
-          <div class="sams-section-body">
+          <div class="p-4">
             <InfoRow
               label="创建"
               value={formatDate(order.created_at)}
@@ -250,8 +252,11 @@ export default define.page<typeof handler>(({ data }) => {
         </div>
       </div>
 
-      <div class="sams-section-card" style="margin-bottom: 1.25rem;">
-        <div class="sams-section-header">
+      <div
+        class="card bg-base-100 border border-base-300"
+        style="margin-bottom: 1.25rem;"
+      >
+        <div class="p-4 border-b border-base-300 font-semibold flex items-center gap-2">
           <svg
             width="16"
             height="16"
@@ -269,7 +274,7 @@ export default define.page<typeof handler>(({ data }) => {
         </div>
         {items.length === 0
           ? (
-            <div class="sams-portal-empty">
+            <div class="flex flex-col items-center gap-2 py-8 text-base-content/40">
               <svg
                 width="40"
                 height="40"
@@ -283,11 +288,11 @@ export default define.page<typeof handler>(({ data }) => {
                 <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
                 <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
               </svg>
-              <div class="sams-portal-empty-title">暂无服务项目</div>
+              <div class="font-semibold">暂无服务项目</div>
             </div>
           )
           : (
-            <table class="sams-table">
+            <table class="table table-zebra">
               <thead>
                 <tr>
                   <th>#</th>
@@ -301,13 +306,13 @@ export default define.page<typeof handler>(({ data }) => {
               <tbody>
                 {items.map((item) => (
                   <tr key={item.id}>
-                    <td class="sams-mono">{item.line_number}</td>
+                    <td class="font-mono">{item.line_number}</td>
                     <td style="font-weight: 500;">{item.service_name}</td>
                     <td style="color: var(--muted); font-size: 0.82rem;">
                       {item.service_type}
                     </td>
                     <td style="color: var(--muted); font-size: 0.82rem;">
-                      {item.description ?? "—"}
+                      {item.description ?? "--"}
                     </td>
                     <td style="text-align: right;">{item.quantity}</td>
                     <td>
@@ -321,88 +326,94 @@ export default define.page<typeof handler>(({ data }) => {
       </div>
 
       {items.some((item) => item.service_type === "sanger") && (
-        <div class="sams-section-card" style="margin-bottom: 1.25rem;">
-          <div class="sams-section-header">
+        <div
+          class="card bg-base-100 border border-base-300"
+          style="margin-bottom: 1.25rem;"
+        >
+          <div class="p-4 border-b border-base-300 font-semibold flex items-center gap-2">
             <span>Sanger 测序反应</span>
           </div>
-          <div class="sams-section-body" style="overflow-x: auto;">
-            {items.filter((item) =>
-              item.service_type === "sanger"
-            ).map((item) => {
-              const reactions = item.sequencing_config?.reactions ?? [];
-              return (
-                <table class="sams-table" key={item.id}>
-                  <thead>
-                    <tr>
-                      <th>#</th>
-                      <th>样品名称</th>
-                      <th>样品类型</th>
-                      <th>抗性</th>
-                      <th>载体名称</th>
-                      <th>片段长度</th>
-                      <th>测序要求</th>
-                      <th>引物类型</th>
-                      <th>引物名称</th>
-                      <th>引物序列</th>
-                      <th style="text-align: right;">操作</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {reactions.map((reaction, index) => (
-                      <tr key={`${reaction.sampleName}-${index}`}>
-                        <td class="sams-mono">{index + 1}</td>
-                        <td>{reaction.sampleName}</td>
-                        <td>{reaction.templateType}</td>
-                        <td>{reaction.resistance ?? "—"}</td>
-                        <td>{reaction.vectorName ?? "—"}</td>
-                        <td>{reaction.insertLengthBp ?? "—"}</td>
-                        <td>{reaction.sequencingRequirement}</td>
-                        <td>{reaction.primerType}</td>
-                        <td>{reaction.primerName}</td>
-                        <td class="sams-mono">
-                          {reaction.primerSequence ?? "—"}
-                        </td>
-                        <td style="text-align: right;">
-                          {(() => {
-                            const dbReaction = reactionMap.get(
-                              `${item.id}:${index}`,
-                            );
-                            if (
-                              dbReaction && dbReaction.results.length > 0
-                            ) {
-                              return (
-                                <a
-                                  href={`/api/v1/portal/results/${
-                                    dbReaction.results[0].id
-                                  }/download`}
-                                  f-client-nav={false}
-                                  class="sams-btn sams-btn-sm"
-                                  style="text-decoration: none;"
-                                >
-                                  下载
-                                </a>
-                              );
-                            }
-                            return (
-                              <span style="color: var(--muted); font-size: 0.82rem;">
-                                —
-                              </span>
-                            );
-                          })()}
-                        </td>
+          <div class="p-4" style="overflow-x: auto;">
+            {items.filter((item) => item.service_type === "sanger").map(
+              (item) => {
+                const reactions = item.sequencing_config?.reactions ?? [];
+                return (
+                  <table class="table table-zebra" key={item.id}>
+                    <thead>
+                      <tr>
+                        <th>#</th>
+                        <th>样品名称</th>
+                        <th>样品类型</th>
+                        <th>抗性</th>
+                        <th>载体名称</th>
+                        <th>片段长度</th>
+                        <th>测序要求</th>
+                        <th>引物类型</th>
+                        <th>引物名称</th>
+                        <th>引物序列</th>
+                        <th style="text-align: right;">操作</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              );
-            })}
+                    </thead>
+                    <tbody>
+                      {reactions.map((reaction, index) => (
+                        <tr key={`${reaction.sampleName}-${index}`}>
+                          <td class="font-mono">{index + 1}</td>
+                          <td>{reaction.sampleName}</td>
+                          <td>{reaction.templateType}</td>
+                          <td>{reaction.resistance ?? "--"}</td>
+                          <td>{reaction.vectorName ?? "--"}</td>
+                          <td>{reaction.insertLengthBp ?? "--"}</td>
+                          <td>{reaction.sequencingRequirement}</td>
+                          <td>{reaction.primerType}</td>
+                          <td>{reaction.primerName}</td>
+                          <td class="font-mono">
+                            {reaction.primerSequence ?? "--"}
+                          </td>
+                          <td style="text-align: right;">
+                            {(() => {
+                              const dbReaction = reactionMap.get(
+                                `${item.id}:${index}`,
+                              );
+                              if (
+                                dbReaction && dbReaction.results.length > 0
+                              ) {
+                                return (
+                                  <a
+                                    href={`/api/v1/portal/results/${
+                                      dbReaction.results[0].id
+                                    }/download`}
+                                    f-client-nav={false}
+                                    class="btn btn-sm"
+                                    style="text-decoration: none;"
+                                  >
+                                    下载
+                                  </a>
+                                );
+                              }
+                              return (
+                                <span style="color: var(--muted); font-size: 0.82rem;">
+                                  --
+                                </span>
+                              );
+                            })()}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                );
+              },
+            )}
           </div>
         </div>
       )}
 
       {hasResults && (
-        <div class="sams-section-card" style="margin-bottom: 1.25rem;">
-          <div class="sams-section-header">
+        <div
+          class="card bg-base-100 border border-base-300"
+          style="margin-bottom: 1.25rem;"
+        >
+          <div class="p-4 border-b border-base-300 font-semibold flex items-center gap-2">
             <svg
               width="16"
               height="16"
@@ -419,13 +430,13 @@ export default define.page<typeof handler>(({ data }) => {
             </svg>
             <span>测序结果</span>
           </div>
-          <div class="sams-section-body">
+          <div class="p-4">
             {/* Download All button */}
             <div style="margin-bottom: 1rem; display: flex; justify-content: flex-end;">
               <a
                 href={`/api/v1/portal/orders/${order.id}/results/download-all`}
                 f-client-nav={false}
-                class="sams-btn sams-btn-sm"
+                class="btn btn-sm"
                 style="text-decoration: none;"
               >
                 下载全部 (ZIP)
@@ -434,9 +445,7 @@ export default define.page<typeof handler>(({ data }) => {
 
             {/* Results grouped by sample */}
             {resultReactions
-              .filter((r) =>
-                r.results.length > 0
-              )
+              .filter((r) => r.results.length > 0)
               .reduce(
                 (
                   groups: {
@@ -463,7 +472,7 @@ export default define.page<typeof handler>(({ data }) => {
                   <div style="font-weight: 600; font-size: 0.85rem; margin-bottom: 0.5rem; color: var(--muted);">
                     样品: {group.sampleName}
                   </div>
-                  <table class="sams-table">
+                  <table class="table table-zebra">
                     <thead>
                       <tr>
                         <th>引物</th>
@@ -500,7 +509,7 @@ export default define.page<typeof handler>(({ data }) => {
                               <a
                                 href={`/api/v1/portal/results/${result.id}/download`}
                                 f-client-nav={false}
-                                class="sams-btn sams-btn-sm"
+                                class="btn btn-sm"
                                 style="text-decoration: none;"
                               >
                                 下载
@@ -517,8 +526,8 @@ export default define.page<typeof handler>(({ data }) => {
         </div>
       )}
 
-      <div class="sams-section-card">
-        <div class="sams-section-header">
+      <div class="card bg-base-100 border border-base-300">
+        <div class="p-4 border-b border-base-300 font-semibold flex items-center gap-2">
           <svg
             width="16"
             height="16"
@@ -537,7 +546,7 @@ export default define.page<typeof handler>(({ data }) => {
         </div>
         {samples.length === 0
           ? (
-            <div class="sams-portal-empty">
+            <div class="flex flex-col items-center gap-2 py-8 text-base-content/40">
               <svg
                 width="40"
                 height="40"
@@ -551,11 +560,11 @@ export default define.page<typeof handler>(({ data }) => {
                 <path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2" />
                 <path d="M8.5 2h7" />
               </svg>
-              <div class="sams-portal-empty-title">暂无样本记录</div>
+              <div class="font-semibold">暂无样本记录</div>
             </div>
           )
           : (
-            <table class="sams-table">
+            <table class="table table-zebra">
               <thead>
                 <tr>
                   <th>条码</th>
@@ -570,7 +579,7 @@ export default define.page<typeof handler>(({ data }) => {
                   <tr key={s.id}>
                     <td>
                       <span
-                        class="sams-mono"
+                        class="font-mono"
                         style="font-weight: 500;"
                       >
                         {s.barcode}

@@ -8,6 +8,8 @@ import {
   toggleUserActive,
   updateUser,
 } from "../../../../../lib/domain/user.ts";
+import { ForbiddenError } from "../../../../../lib/errors.ts";
+import { hasPermission } from "../../../../../lib/auth/rbac.ts";
 
 export const handler = define.handlers({
   async GET(ctx) {
@@ -19,6 +21,18 @@ export const handler = define.handlers({
   async POST(ctx) {
     const form = await ctx.req.formData();
     const intent = form.get("intent")?.toString();
+    const perms = ctx.state.user!.permissions;
+
+    if (intent === "delete") {
+      if (!hasPermission(perms, "user:delete")) {
+        throw new ForbiddenError("user:delete");
+      }
+    } else {
+      // toggle-active, restore, update all require user:update
+      if (!hasPermission(perms, "user:update")) {
+        throw new ForbiddenError("user:update");
+      }
+    }
 
     try {
       if (intent === "toggle-active") {
@@ -67,22 +81,24 @@ export default define.page<typeof handler>(({ data }) => {
 
   return (
     <div>
-      <div class="sams-page-header">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-          <div class="sams-eyebrow">user detail</div>
-          <h1 class="sams-page-title">{user.displayName}</h1>
-          <p class="sams-page-subtitle">
-            <span class="sams-mono">{user.username}</span>
+          <div class="text-xs font-semibold uppercase tracking-wider text-primary mb-1">
+            user detail
+          </div>
+          <h1 class="text-2xl font-bold">{user.displayName}</h1>
+          <p class="text-sm text-base-content/60">
+            <span class="font-mono">{user.username}</span>
           </p>
         </div>
         <div style="display: flex; gap: 0.5rem;">
           {user.isDeleted
             ? (
-              <form method="POST" style="display: inline;">
+              <form method="POST" f-client-nav={false} style="display: inline;">
                 <input type="hidden" name="intent" value="restore" />
                 <button
                   type="submit"
-                  class="sams-btn sams-btn-primary"
+                  class="btn btn-primary"
                   onclick="return confirm('确定要恢复该用户吗？')"
                 >
                   恢复用户
@@ -91,7 +107,11 @@ export default define.page<typeof handler>(({ data }) => {
             )
             : (
               <>
-                <form method="POST" style="display: inline;">
+                <form
+                  method="POST"
+                  f-client-nav={false}
+                  style="display: inline;"
+                >
                   <input type="hidden" name="intent" value="toggle-active" />
                   <input
                     type="hidden"
@@ -100,18 +120,20 @@ export default define.page<typeof handler>(({ data }) => {
                   />
                   <button
                     type="submit"
-                    class={`sams-btn ${
-                      user.isActive ? "sams-btn-danger" : "sams-btn-primary"
-                    }`}
+                    class={`btn ${user.isActive ? "btn-error" : "btn-primary"}`}
                   >
                     {user.isActive ? "禁用账号" : "启用账号"}
                   </button>
                 </form>
-                <form method="POST" style="display: inline;">
+                <form
+                  method="POST"
+                  f-client-nav={false}
+                  style="display: inline;"
+                >
                   <input type="hidden" name="intent" value="delete" />
                   <button
                     type="submit"
-                    class="sams-btn sams-btn-danger"
+                    class="btn btn-error"
                     onclick="return confirm('确定要删除该用户吗？删除后该用户将无法登录。')"
                   >
                     删除用户
@@ -123,7 +145,7 @@ export default define.page<typeof handler>(({ data }) => {
       </div>
 
       {error && (
-        <div class="sams-alert sams-alert-error" style="margin-bottom: 1rem;">
+        <div class="alert alert-error" style="margin-bottom: 1rem;">
           <span>{error}</span>
         </div>
       )}
@@ -133,59 +155,59 @@ export default define.page<typeof handler>(({ data }) => {
           user.isDeleted ? "1fr" : "1fr 1fr"
         }; gap: 1.5rem;`}
       >
-        <div class="sams-card">
-          <div class="sams-card-header">
+        <div class="card bg-base-100 border border-base-300">
+          <div class="p-4 border-b border-base-300 font-semibold">
             <span style="font-weight: 600; font-size: 0.9rem;">基本信息</span>
           </div>
-          <div class="sams-card-body">
-            <div class="sams-info-row">
-              <span class="sams-info-key">用户名</span>
-              <span class="sams-info-value sams-mono">{user.username}</span>
+          <div class="p-4">
+            <div class="flex justify-between py-2 border-b border-base-300 last:border-0">
+              <span class="text-sm text-base-content/60">用户名</span>
+              <span class="text-sm font-medium font-mono">{user.username}</span>
             </div>
-            <div class="sams-info-row">
-              <span class="sams-info-key">邮箱</span>
-              <span class="sams-info-value">{user.email}</span>
+            <div class="flex justify-between py-2 border-b border-base-300 last:border-0">
+              <span class="text-sm text-base-content/60">邮箱</span>
+              <span class="text-sm font-medium">{user.email}</span>
             </div>
-            <div class="sams-info-row">
-              <span class="sams-info-key">显示名</span>
-              <span class="sams-info-value">{user.displayName}</span>
+            <div class="flex justify-between py-2 border-b border-base-300 last:border-0">
+              <span class="text-sm text-base-content/60">显示名</span>
+              <span class="text-sm font-medium">{user.displayName}</span>
             </div>
-            <div class="sams-info-row">
-              <span class="sams-info-key">状态</span>
-              <span class="sams-info-value">
+            <div class="flex justify-between py-2 border-b border-base-300 last:border-0">
+              <span class="text-sm text-base-content/60">状态</span>
+              <span class="text-sm font-medium">
                 <span
-                  class={`sams-badge ${
+                  class={`badge ${
                     user.isDeleted
-                      ? "sams-badge-red"
+                      ? "badge-error"
                       : user.isActive
-                      ? "sams-badge-green"
-                      : "sams-badge-gray"
+                      ? "badge-success"
+                      : "badge-ghost"
                   }`}
                 >
                   {user.isDeleted ? "已删除" : user.isActive ? "启用" : "禁用"}
                 </span>
               </span>
             </div>
-            <div class="sams-info-row">
-              <span class="sams-info-key">角色</span>
-              <span class="sams-info-value">
+            <div class="flex justify-between py-2 border-b border-base-300 last:border-0">
+              <span class="text-sm text-base-content/60">角色</span>
+              <span class="text-sm font-medium">
                 {user.roles.map((r) => (
-                  <span key={r} class="sams-badge sams-badge-blue">{r}</span>
+                  <span key={r} class="badge badge-info">{r}</span>
                 ))}
                 {user.roles.length === 0 && "—"}
               </span>
             </div>
-            <div class="sams-info-row">
-              <span class="sams-info-key">最后登录</span>
-              <span class="sams-info-value">
+            <div class="flex justify-between py-2 border-b border-base-300 last:border-0">
+              <span class="text-sm text-base-content/60">最后登录</span>
+              <span class="text-sm font-medium">
                 {user.lastLoginAt
                   ? new Date(user.lastLoginAt).toLocaleString("zh-CN")
                   : "从未登录"}
               </span>
             </div>
-            <div class="sams-info-row">
-              <span class="sams-info-key">创建时间</span>
-              <span class="sams-info-value">
+            <div class="flex justify-between py-2 border-b border-base-300 last:border-0">
+              <span class="text-sm text-base-content/60">创建时间</span>
+              <span class="text-sm font-medium">
                 {new Date(user.createdAt).toLocaleString("zh-CN")}
               </span>
             </div>
@@ -193,36 +215,42 @@ export default define.page<typeof handler>(({ data }) => {
         </div>
 
         {!user.isDeleted && (
-          <div class="sams-card">
-            <div class="sams-card-header">
+          <div class="card bg-base-100 border border-base-300">
+            <div class="p-4 border-b border-base-300 font-semibold">
               <span style="font-weight: 600; font-size: 0.9rem;">编辑信息</span>
             </div>
-            <form method="POST">
+            <form method="POST" f-client-nav={false}>
               <input type="hidden" name="intent" value="update" />
               <div
-                class="sams-card-body"
+                class="p-4"
                 style="display: flex; flex-direction: column; gap: 1rem;"
               >
-                <div class="sams-field">
-                  <label class="sams-label">显示名</label>
+                <fieldset class="fieldset">
+                  <label class="label">
+                    <span class="label-text">显示名</span>
+                  </label>
                   <input
                     name="displayName"
-                    class="sams-input"
+                    class="input input-bordered w-full"
                     value={user.displayName}
                   />
-                </div>
-                <div class="sams-field">
-                  <label class="sams-label">邮箱</label>
+                </fieldset>
+                <fieldset class="fieldset">
+                  <label class="label">
+                    <span class="label-text">邮箱</span>
+                  </label>
                   <input
                     name="email"
                     type="email"
-                    class="sams-input"
+                    class="input input-bordered w-full"
                     value={user.email}
                   />
-                </div>
-                <div class="sams-field">
-                  <label class="sams-label">角色</label>
-                  <select name="role" class="sams-select">
+                </fieldset>
+                <fieldset class="fieldset">
+                  <label class="label">
+                    <span class="label-text">角色</span>
+                  </label>
+                  <select name="role" class="select select-bordered">
                     {roles.map((r) => (
                       <option
                         key={r.name}
@@ -233,20 +261,22 @@ export default define.page<typeof handler>(({ data }) => {
                       </option>
                     ))}
                   </select>
-                </div>
-                <div class="sams-field">
-                  <label class="sams-label">重置密码（留空则不修改）</label>
+                </fieldset>
+                <fieldset class="fieldset">
+                  <label class="label">
+                    <span class="label-text">重置密码（留空则不修改）</span>
+                  </label>
                   <input
                     name="password"
                     type="password"
-                    class="sams-input"
+                    class="input input-bordered w-full"
                     placeholder="至少 8 个字符"
                     minLength={8}
                   />
-                </div>
-                <div class="sams-divider" />
+                </fieldset>
+                <div class="divider" />
                 <div>
-                  <button type="submit" class="sams-btn sams-btn-primary">
+                  <button type="submit" class="btn btn-primary">
                     保存修改
                   </button>
                 </div>

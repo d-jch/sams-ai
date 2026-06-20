@@ -6,6 +6,10 @@ import {
 } from "../../lib/auth/middleware.ts";
 import { hasPermission } from "../../lib/auth/rbac.ts";
 
+const SESSION_COOKIE = getSessionCookieName();
+const IS_PRODUCTION = Deno.env.get("DENO_ENV") === "production";
+const SECURE_FLAG = IS_PRODUCTION ? "; Secure" : "";
+
 export default define.middleware(async (ctx) => {
   const sessionId = getSessionId(ctx.req);
 
@@ -16,7 +20,7 @@ export default define.middleware(async (ctx) => {
     const response = ctx.redirect("/login");
     response.headers.set(
       "Set-Cookie",
-      `${getSessionCookieName()}=; Path=/; HttpOnly; Max-Age=0`,
+      `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0${SECURE_FLAG}`,
     );
     return response;
   }

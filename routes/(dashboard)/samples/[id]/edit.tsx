@@ -83,16 +83,18 @@ export default define.page<typeof handler>(({ data }) => {
 
   return (
     <div>
-      <div class="sams-page-header">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-          <div class="sams-eyebrow">edit sample</div>
-          <h1 class="sams-page-title">编辑 {sample.sampleCode}</h1>
-          <p class="sams-page-subtitle">更新样本信息和物理属性</p>
+          <div class="text-xs font-semibold uppercase tracking-wider text-primary mb-1">
+            edit sample
+          </div>
+          <h1 class="text-2xl font-bold">编辑 {sample.sampleCode}</h1>
+          <p class="text-sm text-base-content/60">更新样本信息和物理属性</p>
         </div>
       </div>
 
       {error && (
-        <div class="sams-alert sams-alert-error" style="margin-bottom: 1rem;">
+        <div class="alert alert-error" style="margin-bottom: 1rem;">
           <svg
             width="16"
             height="16"
@@ -112,20 +114,25 @@ export default define.page<typeof handler>(({ data }) => {
         </div>
       )}
 
-      <form method="POST" style="max-width: 48rem;">
+      <form method="POST" f-client-nav={false} style="max-width: 48rem;">
         {/* Basic info */}
-        <div class="sams-card" style="margin-bottom: 1.5rem;">
-          <div class="sams-card-header">
+        <div
+          class="card bg-base-100 border border-base-300"
+          style="margin-bottom: 1.5rem;"
+        >
+          <div class="p-4 border-b border-base-300 font-semibold">
             <span style="font-weight: 600; font-size: 0.9rem;">基本信息</span>
           </div>
           <div
-            class="sams-card-body"
+            class="p-4"
             style="display: flex; flex-direction: column; gap: 1rem;"
           >
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-              <div class="sams-field">
-                <label class="sams-label">样本类型</label>
-                <select name="sampleTypeId" class="sams-select">
+              <div class="fieldset">
+                <label class="label">
+                  <span class="label-text">样本类型</span>
+                </label>
+                <select name="sampleTypeId" class="select select-bordered">
                   {sampleTypes.map((t) => (
                     <option
                       key={t.id}
@@ -137,42 +144,50 @@ export default define.page<typeof handler>(({ data }) => {
                   ))}
                 </select>
               </div>
-              <div class="sams-field">
-                <label class="sams-label">样本名称</label>
+              <div class="fieldset">
+                <label class="label">
+                  <span class="label-text">样本名称</span>
+                </label>
                 <input
                   name="sampleName"
-                  class="sams-input"
+                  class="input input-bordered w-full"
                   value={sample.sampleName ?? ""}
                 />
               </div>
             </div>
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-              <div class="sams-field">
-                <label class="sams-label">物种</label>
+              <div class="fieldset">
+                <label class="label">
+                  <span class="label-text">物种</span>
+                </label>
                 <input
                   name="organism"
-                  class="sams-input"
+                  class="input input-bordered w-full"
                   value={sample.organism ?? ""}
                   placeholder="如: Homo sapiens"
                 />
               </div>
-              <div class="sams-field">
-                <label class="sams-label">采集日期</label>
+              <div class="fieldset">
+                <label class="label">
+                  <span class="label-text">采集日期</span>
+                </label>
                 <input
                   name="collectionDate"
                   type="date"
-                  class="sams-input"
+                  class="input input-bordered w-full"
                   value={sample.collectionDate ?? ""}
                 />
               </div>
             </div>
 
-            <div class="sams-field">
-              <label class="sams-label">采集地点</label>
+            <div class="fieldset">
+              <label class="label">
+                <span class="label-text">采集地点</span>
+              </label>
               <input
                 name="collectionSite"
-                class="sams-input"
+                class="input input-bordered w-full"
                 value={sample.collectionSite ?? ""}
               />
             </div>
@@ -180,75 +195,90 @@ export default define.page<typeof handler>(({ data }) => {
         </div>
 
         {/* Physical properties */}
-        <div class="sams-card" style="margin-bottom: 1.5rem;">
-          <div class="sams-card-header">
+        <div
+          class="card bg-base-100 border border-base-300"
+          style="margin-bottom: 1.5rem;"
+        >
+          <div class="p-4 border-b border-base-300 font-semibold">
             <span style="font-weight: 600; font-size: 0.9rem;">物理属性</span>
           </div>
           <div
-            class="sams-card-body"
+            class="p-4"
             style="display: flex; flex-direction: column; gap: 1rem;"
           >
             <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem;">
-              <div class="sams-field">
-                <label class="sams-label">体积 (μL)</label>
+              <div class="fieldset">
+                <label class="label">
+                  <span class="label-text">体积 (μL)</span>
+                </label>
                 <input
                   name="volumeUl"
                   type="number"
                   step="0.01"
-                  class="sams-input"
+                  class="input input-bordered w-full"
                   value={sample.volumeUl ?? ""}
                 />
               </div>
-              <div class="sams-field">
-                <label class="sams-label">浓度 (ng/μL)</label>
+              <div class="fieldset">
+                <label class="label">
+                  <span class="label-text">浓度 (ng/μL)</span>
+                </label>
                 <input
                   name="concentrationNgUl"
                   type="number"
                   step="0.01"
-                  class="sams-input"
+                  class="input input-bordered w-full"
                   value={sample.concentrationNgUl ?? ""}
                 />
               </div>
-              <div class="sams-field">
-                <label class="sams-label">质量 (ng)</label>
+              <div class="fieldset">
+                <label class="label">
+                  <span class="label-text">质量 (ng)</span>
+                </label>
                 <input
                   name="massNg"
                   type="number"
                   step="0.01"
-                  class="sams-input"
+                  class="input input-bordered w-full"
                   value={sample.massNg ?? ""}
                 />
               </div>
             </div>
 
             <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem;">
-              <div class="sams-field">
-                <label class="sams-label">A260/280</label>
+              <div class="fieldset">
+                <label class="label">
+                  <span class="label-text">A260/280</span>
+                </label>
                 <input
                   name="a260_280"
                   type="number"
                   step="0.01"
-                  class="sams-input"
+                  class="input input-bordered w-full"
                   value={sample.a260_280 ?? ""}
                 />
               </div>
-              <div class="sams-field">
-                <label class="sams-label">A260/230</label>
+              <div class="fieldset">
+                <label class="label">
+                  <span class="label-text">A260/230</span>
+                </label>
                 <input
                   name="a260_230"
                   type="number"
                   step="0.01"
-                  class="sams-input"
+                  class="input input-bordered w-full"
                   value={sample.a260_230 ?? ""}
                 />
               </div>
-              <div class="sams-field">
-                <label class="sams-label">RIN</label>
+              <div class="fieldset">
+                <label class="label">
+                  <span class="label-text">RIN</span>
+                </label>
                 <input
                   name="rinScore"
                   type="number"
                   step="0.1"
-                  class="sams-input"
+                  class="input input-bordered w-full"
                   value={sample.rinScore ?? ""}
                 />
               </div>
@@ -257,18 +287,23 @@ export default define.page<typeof handler>(({ data }) => {
         </div>
 
         {/* Storage */}
-        <div class="sams-card" style="margin-bottom: 1.5rem;">
-          <div class="sams-card-header">
+        <div
+          class="card bg-base-100 border border-base-300"
+          style="margin-bottom: 1.5rem;"
+        >
+          <div class="p-4 border-b border-base-300 font-semibold">
             <span style="font-weight: 600; font-size: 0.9rem;">存储信息</span>
           </div>
           <div
-            class="sams-card-body"
+            class="p-4"
             style="display: flex; flex-direction: column; gap: 1rem;"
           >
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-              <div class="sams-field">
-                <label class="sams-label">存储位置</label>
-                <select name="storageLocationId" class="sams-select">
+              <div class="fieldset">
+                <label class="label">
+                  <span class="label-text">存储位置</span>
+                </label>
+                <select name="storageLocationId" class="select select-bordered">
                   <option value="">未分配</option>
                   {locations.map((l) => (
                     <option
@@ -281,11 +316,13 @@ export default define.page<typeof handler>(({ data }) => {
                   ))}
                 </select>
               </div>
-              <div class="sams-field">
-                <label class="sams-label">存储条件</label>
+              <div class="fieldset">
+                <label class="label">
+                  <span class="label-text">存储条件</span>
+                </label>
                 <input
                   name="storageCondition"
-                  class="sams-input"
+                  class="input input-bordered w-full"
                   value={sample.storageCondition ?? ""}
                   placeholder="如: -80°C, -20°C, 4°C"
                 />
@@ -294,10 +331,10 @@ export default define.page<typeof handler>(({ data }) => {
           </div>
         </div>
 
-        <div class="sams-divider" />
+        <div class="divider" />
 
         <div style="display: flex; gap: 0.75rem;">
-          <button type="submit" class="sams-btn sams-btn-primary">
+          <button type="submit" class="btn btn-primary">
             <svg
               width="14"
               height="14"
@@ -312,7 +349,7 @@ export default define.page<typeof handler>(({ data }) => {
             </svg>
             保存更改
           </button>
-          <a href={`/samples/${sample.id}`} class="sams-btn sams-btn-ghost">
+          <a href={`/samples/${sample.id}`} class="btn btn-ghost">
             取消
           </a>
         </div>

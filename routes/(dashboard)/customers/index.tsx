@@ -27,13 +27,15 @@ export default define.page<typeof handler>(({ data }) => {
         <title>客户管理 - SAMS</title>
       </Head>
       {/* Page header */}
-      <div class="sams-page-header">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-          <div class="sams-eyebrow">customer management</div>
-          <h1 class="sams-page-title-gradient">客户管理</h1>
-          <p class="sams-page-subtitle">管理测序服务客户信息</p>
+          <div class="text-xs font-semibold uppercase tracking-wider text-primary mb-1">
+            customer management
+          </div>
+          <h1 class="text-2xl font-bold gradient-title">客户管理</h1>
+          <p class="text-sm text-base-content/60">管理测序服务客户信息</p>
         </div>
-        <a href="/customers/new" class="sams-btn sams-btn-primary">
+        <a href="/customers/new" class="btn btn-primary">
           <svg
             width="14"
             height="14"
@@ -52,8 +54,11 @@ export default define.page<typeof handler>(({ data }) => {
       </div>
 
       {/* Search */}
-      <div class="sams-card" style="margin-bottom: 1rem;">
-        <div class="sams-card-body" style="padding: 1rem 1.5rem;">
+      <div
+        class="card bg-base-100 border border-base-300"
+        style="margin-bottom: 1rem;"
+      >
+        <div class="p-4" style="padding: 1rem 1.5rem;">
           <form
             method="GET"
             style="display: flex; gap: 0.75rem; align-items: center;"
@@ -77,11 +82,11 @@ export default define.page<typeof handler>(({ data }) => {
                 name="q"
                 value={data.q}
                 placeholder="搜索客户名称 / 编码 / 联系人..."
-                class="sams-input"
+                class="input input-bordered w-full"
                 style="padding-left: 2.25rem;"
               />
             </div>
-            <button type="submit" class="sams-btn sams-btn-secondary">
+            <button type="submit" class="btn btn-secondary">
               <svg
                 width="14"
                 height="14"
@@ -102,8 +107,8 @@ export default define.page<typeof handler>(({ data }) => {
       </div>
 
       {/* Table */}
-      <div class="sams-card">
-        <table class="sams-table">
+      <div class="card bg-base-100 border border-base-300">
+        <table class="table table-zebra">
           <thead>
             <tr>
               <th>客户编码</th>
@@ -120,7 +125,7 @@ export default define.page<typeof handler>(({ data }) => {
                 <td>
                   <a
                     href={`/customers/${c.id}`}
-                    class="sams-link"
+                    class="link link-primary"
                     style="font-weight: 500; font-family: 'JetBrains Mono', monospace; font-size: 0.82rem;"
                   >
                     {c.customerCode}
@@ -139,7 +144,7 @@ export default define.page<typeof handler>(({ data }) => {
                 <td>
                   <a
                     href={`/customers/${c.id}`}
-                    class="sams-btn sams-btn-ghost"
+                    class="btn btn-ghost"
                     style="padding: 0.25rem 0.625rem; font-size: 0.78rem;"
                   >
                     详情
@@ -150,7 +155,7 @@ export default define.page<typeof handler>(({ data }) => {
             {data.items.length === 0 && (
               <tr>
                 <td colSpan={6}>
-                  <div class="sams-empty">
+                  <div class="flex flex-col items-center gap-2 py-8 text-base-content/40">
                     <svg
                       width="40"
                       height="40"

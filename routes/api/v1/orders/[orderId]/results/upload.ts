@@ -1,6 +1,9 @@
 import { define } from "../../../../../../utils.ts";
 import { hasPermission } from "../../../../../../lib/auth/rbac.ts";
+import { ValidationError } from "../../../../../../lib/errors.ts";
 import { uploadResultFile } from "../../../../../../lib/domain/result.ts";
+
+const MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024; // 50 MB
 
 export const handler = define.handlers({
   async POST(ctx) {
@@ -25,6 +28,14 @@ export const handler = define.handlers({
           },
         },
         { status: 400 },
+      );
+    }
+
+    if (file.size > MAX_FILE_SIZE_BYTES) {
+      throw new ValidationError(
+        `文件大小超出限制：最大 50 MB，当前 ${
+          Math.round(file.size / 1024 / 1024)
+        } MB`,
       );
     }
 

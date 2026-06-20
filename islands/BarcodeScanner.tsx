@@ -96,21 +96,26 @@ export default function BarcodeScanner() {
   return (
     <div>
       {/* Scanner input */}
-      <div class="sams-card" style="margin-bottom: 1.5rem;">
-        <div class="sams-card-header">
+      <div
+        class="card bg-base-100 border border-base-300"
+        style="margin-bottom: 1.5rem;"
+      >
+        <div class="p-4 border-b border-base-300">
           <span style="font-weight: 600; font-size: 0.9rem;">条码扫描</span>
           <span style="font-size: 0.78rem; color: var(--muted);">
             扫描或输入条码，按回车查询
           </span>
         </div>
-        <div class="sams-card-body">
+        <div class="p-4">
           <div style="display: flex; gap: 0.75rem; align-items: flex-end;">
-            <div class="sams-field" style="flex: 1;">
-              <label class="sams-label">条码</label>
+            <div class="form-control" style="flex: 1;">
+              <label class="label">
+                <span class="label-text">条码</span>
+              </label>
               <input
                 ref={inputRef}
                 type="text"
-                class="sams-input sams-mono"
+                class="input input-bordered w-full font-mono"
                 placeholder="扫描条码或输入 SAM-..."
                 value={barcode.value}
                 onInput={(e) =>
@@ -122,7 +127,7 @@ export default function BarcodeScanner() {
             </div>
             <button
               type="button"
-              class="sams-btn sams-btn-primary"
+              class="btn btn-primary"
               onClick={() => lookupBarcode(barcode.value)}
               disabled={scanning.value || !barcode.value.trim()}
               style="height: 2.5rem;"
@@ -133,7 +138,7 @@ export default function BarcodeScanner() {
 
           {error.value && (
             <div
-              class="sams-alert sams-alert-error"
+              class="alert alert-error"
               style="margin-top: 0.75rem;"
             >
               <svg
@@ -160,18 +165,18 @@ export default function BarcodeScanner() {
       {/* Current sample */}
       {currentSample.value && (
         <div
-          class="sams-card"
+          class="card bg-base-100 border border-base-300"
           style="margin-bottom: 1.5rem; border-color: var(--accent);"
         >
           <div
-            class="sams-card-header"
+            class="p-4 border-b border-base-300"
             style="background: linear-gradient(135deg, rgba(99,102,241,0.1), rgba(168,85,247,0.1));"
           >
             <span style="font-weight: 600; font-size: 0.9rem; color: var(--accent);">
               待接收样本
             </span>
           </div>
-          <div class="sams-card-body">
+          <div class="p-4">
             <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1rem;">
               <div>
                 <div style="font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em;">
@@ -195,7 +200,7 @@ export default function BarcodeScanner() {
                 </div>
                 <div style="margin-top: 0.25rem;">
                   <span
-                    class={`sams-badge sams-badge-${
+                    class={`badge badge-${
                       currentSample.value.status === "registered"
                         ? "warning"
                         : "info"
@@ -234,7 +239,7 @@ export default function BarcodeScanner() {
             <div style="display: flex; gap: 0.75rem;">
               <button
                 type="button"
-                class="sams-btn sams-btn-primary"
+                class="btn btn-primary"
                 onClick={receiveSample}
                 disabled={scanning.value}
               >
@@ -254,7 +259,7 @@ export default function BarcodeScanner() {
               </button>
               <button
                 type="button"
-                class="sams-btn sams-btn-ghost"
+                class="btn btn-ghost"
                 onClick={() => {
                   currentSample.value = null;
                   inputRef.current?.focus();
@@ -269,15 +274,15 @@ export default function BarcodeScanner() {
 
       {/* Received list */}
       {received.value.length > 0 && (
-        <div class="sams-card">
-          <div class="sams-card-header">
+        <div class="card bg-base-100 border border-base-300">
+          <div class="p-4 border-b border-base-300">
             <span style="font-weight: 600; font-size: 0.9rem;">本次已接收</span>
             <span style="font-size: 0.78rem; color: var(--accent);">
               {received.value.length} 个样本
             </span>
           </div>
-          <div class="sams-card-body" style="padding: 0;">
-            <table class="sams-table">
+          <div class="p-4" style="padding: 0;">
+            <table class="table table-zebra">
               <thead>
                 <tr>
                   <th>编号</th>
@@ -301,7 +306,7 @@ export default function BarcodeScanner() {
                     <td>{s.sampleType ?? "—"}</td>
                     <td>{s.customerName ?? "—"}</td>
                     <td>
-                      <span class="sams-badge sams-badge-success">
+                      <span class="badge badge-success">
                         {s.status}
                       </span>
                     </td>

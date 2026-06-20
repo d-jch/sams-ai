@@ -8,6 +8,7 @@ import { withTransaction } from "../../lib/db/transaction.ts";
 import RegistrationForm, {
   type RegistrationFormValues,
 } from "../../islands/RegistrationForm.tsx";
+import ThemeToggle from "../../islands/ThemeToggle.tsx";
 
 const EMPTY_FORM_VALUES: RegistrationFormValues = {
   email: "",
@@ -134,38 +135,35 @@ export const handler = define.handlers({
 
 export default define.page<typeof handler>(({ data }) => {
   return (
-    <div class="sams-auth-page">
+    <div class="flex items-center justify-center min-h-screen bg-base-200">
       <Head>
         <title>客户注册 - SAMS</title>
       </Head>
-      <div class="sams-auth-card">
+      <div class="card bg-base-100 border border-base-300 shadow-md w-full max-w-sm p-6 relative">
+        {/* Theme toggle */}
+        <div class="absolute top-3 right-3">
+          <ThemeToggle />
+        </div>
         {/* Logo */}
-        <div style="text-align: center; margin-bottom: 1.75rem;">
-          <div style="display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 12px; background: linear-gradient(135deg, #38bdf8, #4ade80); margin-bottom: 0.75rem;">
-            <span style="font-family: 'JetBrains Mono', monospace; font-size: 1.25rem; font-weight: 700; color: #020817;">
-              S
-            </span>
+        <div class="text-center mb-7">
+          <div class="logo-mark mx-auto mb-3 text-xl">
+            S
           </div>
-          <h1 style="font-size: 1.4rem; font-weight: 700; color: var(--text); margin: 0; letter-spacing: -0.02em;">
-            客户注册
-          </h1>
-          <p style="font-family: 'JetBrains Mono', monospace; font-size: 0.65rem; color: var(--muted); margin-top: 0.25rem; letter-spacing: 0.06em;">
+          <h1 class="text-2xl font-bold tracking-tight">客户注册</h1>
+          <p class="font-mono text-xs text-base-content/50 mt-1 tracking-widest">
             SAMS · 创建账号并完善信息
           </p>
         </div>
 
         {/* Progress bar (visual only) */}
-        <div style="display: flex; align-items: center; gap: 0; margin-bottom: 1.75rem;">
-          <div style="flex: 1; height: 3px; border-radius: 2px 0 0 2px; background: linear-gradient(90deg, #38bdf8, #4ade80);" />
-          <div style="flex: 1; height: 3px; border-radius: 0 2px 2px 0; background: linear-gradient(90deg, #38bdf8, #4ade80);" />
+        <div class="flex h-1 mb-7 rounded-full overflow-hidden">
+          <div class="flex-1 bg-gradient-to-r from-primary to-secondary" />
+          <div class="flex-1 bg-gradient-to-r from-primary to-secondary" />
         </div>
 
         {/* Error */}
         {data.error && (
-          <div
-            class="sams-alert sams-alert-error"
-            style="margin-bottom: 1.25rem;"
-          >
+          <div class="alert alert-error mb-5">
             <svg
               width="16"
               height="16"
@@ -175,7 +173,7 @@ export default define.page<typeof handler>(({ data }) => {
               stroke-width="2"
               stroke-linecap="round"
               stroke-linejoin="round"
-              style="flex-shrink: 0;"
+              class="shrink-0"
             >
               <circle cx="12" cy="12" r="10" />
               <line x1="15" y1="9" x2="9" y2="15" />
@@ -187,17 +185,12 @@ export default define.page<typeof handler>(({ data }) => {
 
         <RegistrationForm values={data.values} />
 
-        <div style="text-align: center; margin-top: 1.25rem;">
-          <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; color: var(--muted);">
-            已有账号？{" "}
-          </span>
-          <a
-            href="/login"
-            style="font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; color: var(--accent);"
-          >
+        <p class="text-center mt-5 font-mono text-xs text-base-content/60">
+          已有账号？{" "}
+          <a href="/login" class="link link-primary">
             登录
           </a>
-        </div>
+        </p>
       </div>
     </div>
   );

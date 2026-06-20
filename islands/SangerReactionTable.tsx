@@ -336,9 +336,9 @@ export default function SangerReactionTable(
   }
 
   return (
-    <div class="sams-reaction-editor" ref={containerRef}>
-      <div class="sams-reaction-toolbar">
-        <label class="sams-btn sams-btn-secondary">
+    <div ref={containerRef}>
+      <div class="flex gap-2 mb-4">
+        <label class="btn btn-secondary">
           批量上传
           <input
             type="file"
@@ -351,35 +351,31 @@ export default function SangerReactionTable(
         <a
           href="/portal/my-orders/sanger-template.xlsx"
           f-client-nav={false}
-          class="sams-btn sams-btn-ghost"
+          class="btn btn-ghost"
         >
           下载模板
         </a>
         <button
           type="button"
-          class="sams-btn sams-btn-ghost"
+          class="btn btn-ghost"
           onClick={() => setRows((current) => [...current, blankRow()])}
         >
           添加反应
         </button>
         <input type="hidden" name="reaction_count" value={rows.length} />
       </div>
-      {uploadError && (
-        <div class="sams-alert sams-alert-error">{uploadError}</div>
-      )}
+      {uploadError && <div class="alert alert-error">{uploadError}</div>}
       {validationErrors.length > 0 && (
-        <div class="sams-alert sams-alert-error">
+        <div class="alert alert-error">
           <ul style="margin: 0; padding-left: 1.25rem;">
             {validationErrors.map((err) => <li key={err}>{err}</li>)}
           </ul>
         </div>
       )}
-      {draftStatus && (
-        <div class="sams-alert sams-alert-success">✓ {draftStatus}</div>
-      )}
-      {saving && <div class="sams-alert">正在保存…</div>}
+      {draftStatus && <div class="alert alert-success">✓ {draftStatus}</div>}
+      {saving && <div class="alert">正在保存…</div>}
       <div style="overflow-x: auto;">
-        <table class="sams-table sams-reaction-table">
+        <table class="table table-zebra">
           <thead>
             <tr>
               <th>#</th>
@@ -399,11 +395,11 @@ export default function SangerReactionTable(
           <tbody>
             {rows.map((row, index) => (
               <tr key={index}>
-                <td class="sams-mono">{index + 1}</td>
+                <td class="font-mono">{index + 1}</td>
                 <td>
                   <input
                     name={`reaction_sample_name_${index}`}
-                    class="sams-input"
+                    class="input input-bordered w-full"
                     value={row.sampleName}
                     pattern={SANGER_SAMPLE_NAME_PATTERN}
                     title={SANGER_SAMPLE_NAME_TITLE}
@@ -414,7 +410,7 @@ export default function SangerReactionTable(
                 <td>
                   <select
                     name={`reaction_template_type_${index}`}
-                    class="sams-select"
+                    class="select select-bordered"
                     value={row.templateType}
                     onInput={(event) =>
                       updateRow(
@@ -431,7 +427,7 @@ export default function SangerReactionTable(
                 <td>
                   <input
                     name={`reaction_resistance_${index}`}
-                    class="sams-input"
+                    class="input input-bordered w-full"
                     value={row.resistance}
                     onInput={(event) =>
                       updateRow(index, "resistance", event.currentTarget.value)}
@@ -440,7 +436,7 @@ export default function SangerReactionTable(
                 <td>
                   <input
                     name={`reaction_vector_name_${index}`}
-                    class="sams-input"
+                    class="input input-bordered w-full"
                     value={row.vectorName}
                     onInput={(event) =>
                       updateRow(index, "vectorName", event.currentTarget.value)}
@@ -451,7 +447,7 @@ export default function SangerReactionTable(
                     name={`reaction_insert_length_bp_${index}`}
                     type="number"
                     min="0"
-                    class="sams-input"
+                    class="input input-bordered w-full"
                     value={row.insertLengthBp}
                     onInput={(event) =>
                       updateRow(
@@ -464,7 +460,7 @@ export default function SangerReactionTable(
                 <td>
                   <input
                     name={`reaction_sample_notes_${index}`}
-                    class="sams-input"
+                    class="input input-bordered w-full"
                     value={row.sampleNotes}
                     onInput={(event) =>
                       updateRow(
@@ -477,7 +473,7 @@ export default function SangerReactionTable(
                 <td>
                   <select
                     name={`reaction_sequencing_requirement_${index}`}
-                    class="sams-select"
+                    class="select select-bordered"
                     value={row.sequencingRequirement}
                     onInput={(event) =>
                       updateRow(
@@ -494,7 +490,7 @@ export default function SangerReactionTable(
                 <td>
                   <select
                     name={`reaction_primer_type_${index}`}
-                    class="sams-select"
+                    class="select select-bordered"
                     value={row.primerType}
                     onInput={(event) =>
                       updateRow(index, "primerType", event.currentTarget.value)}
@@ -507,7 +503,7 @@ export default function SangerReactionTable(
                 <td>
                   <input
                     name={`reaction_primer_name_${index}`}
-                    class="sams-input"
+                    class="input input-bordered w-full"
                     value={row.primerName}
                     onInput={(event) =>
                       updateRow(index, "primerName", event.currentTarget.value)}
@@ -516,7 +512,7 @@ export default function SangerReactionTable(
                 <td>
                   <input
                     name={`reaction_primer_sequence_${index}`}
-                    class="sams-input"
+                    class="input input-bordered w-full"
                     value={row.primerSequence}
                     onInput={(event) =>
                       updateRow(
@@ -529,7 +525,7 @@ export default function SangerReactionTable(
                 <td>
                   <button
                     type="button"
-                    class="sams-btn sams-btn-danger"
+                    class="btn btn-error"
                     aria-label={`删除反应 ${index + 1}`}
                     onClick={() => deleteRow(index)}
                     disabled={rows.length === 1 && !isSangerReactionActive(row)}

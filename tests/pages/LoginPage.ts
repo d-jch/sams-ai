@@ -12,7 +12,7 @@ export class LoginPage {
     this.identifierInput = page.locator('input[name="identifier"]');
     this.passwordInput = page.locator('input[name="password"]');
     this.submitButton = page.locator('button[type="submit"]');
-    this.errorAlert = page.locator(".sams-alert-error");
+    this.errorAlert = page.locator(".alert.alert-error");
   }
 
   async goto() {
@@ -24,7 +24,7 @@ export class LoginPage {
     await this.identifierInput.fill(identifier);
     await this.passwordInput.fill(password);
     await Promise.all([
-      this.page.waitForNavigation({ waitUntil: "load" }),
+      this.page.waitForURL("**/*", { waitUntil: "load" }),
       this.submitButton.click(),
     ]);
   }
