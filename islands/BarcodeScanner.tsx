@@ -10,6 +10,8 @@ interface ScannedSample {
   status: string;
   sampleType: string | null;
   customerName: string | null;
+  receivedDate: string | null;
+  receivedAt?: string | null;
 }
 
 export default function BarcodeScanner() {
@@ -67,9 +69,14 @@ export default function BarcodeScanner() {
         return;
       }
 
-      const _updated = json.data;
+      const updated = json.data;
       received.value = [
-        { ...currentSample.value, status: "received" },
+        {
+          ...currentSample.value,
+          ...updated,
+          status: "received",
+          receivedDate: updated.receivedDate ?? updated.receivedAt ?? null,
+        },
         ...received.value,
       ];
       currentSample.value = null;
@@ -291,6 +298,7 @@ export default function BarcodeScanner() {
                   <th>类型</th>
                   <th>客户</th>
                   <th>状态</th>
+                  <th>接收时间</th>
                 </tr>
               </thead>
               <tbody>
@@ -309,6 +317,11 @@ export default function BarcodeScanner() {
                       <span class="badge badge-success">
                         {s.status}
                       </span>
+                    </td>
+                    <td style="font-size: 0.8rem; color: var(--muted);">
+                      {s.receivedDate
+                        ? new Date(s.receivedDate).toLocaleString()
+                        : "—"}
                     </td>
                   </tr>
                 ))}

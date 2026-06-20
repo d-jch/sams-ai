@@ -61,3 +61,33 @@ Deno.test("Sanger operational report CSV returns only headers for no rows", () =
     SANGER_OPERATIONAL_REPORT_HEADERS.join(","),
   );
 });
+
+Deno.test("Sanger operational report CSV quotes values containing carriage returns", () => {
+  const rows: SangerOperationalReportRow[] = [
+    {
+      orderCode: "ORD-002",
+      orderId: "order-2",
+      customerIdentifier: "Beta Labs",
+      orderStatus: "received",
+      sampleCode: "SAM-002",
+      sampleBarcode: "BC-002",
+      sampleReceivedDate: "2026-06-18T14:00:00Z",
+      reactionSampleName: "Sample\rCR",
+      primer: "M13R\r\nbatch2",
+      resultFileCount: 0,
+      latestResultUploadedAt: null,
+      completedDate: null,
+    },
+  ];
+
+  // Assert the full CSV output (header + data row joined by \n).
+  // Values with \r or \r\n must be quoted per RFC 4180 so a consumer
+  // splitting on \n only at the unquoted level sees exactly two rows.
+  assertEquals(
+    sangerOperationalReportToCsv(rows),
+    [
+      SANGER_OPERATIONAL_REPORT_HEADERS.join(","),
+      'ORD-002,order-2,Beta Labs,received,SAM-002,BC-002,2026-06-18T14:00:00Z,"Sample\rCR","M13R\r\nbatch2",0,,',
+    ].join("\n"),
+  );
+});

@@ -1,6 +1,7 @@
 import { define } from "../../../../utils.ts";
 import {
   getSampleById,
+  normalizeSampleForReceiving,
   recordCustodyEvent,
   recordQCResult,
   transitionSampleStatus,
@@ -19,11 +20,36 @@ export const handler = define.handlers({
   },
 
   async PATCH(ctx) {
+    const body = await ctx.req.json();
+
+    if (body.status === "received") {
+      const permissions = ctx.state.user!.permissions;
+      if (
+        !hasPermission(permissions, "sample:receive") &&
+        !hasPermission(permissions, "sample:update")
+      ) {
+        return Response.json({ error: { code: "FORBIDDEN" } }, { status: 403 });
+      }
+
+      const sample = await getSampleById(ctx.params.id);
+      const { alreadyReceived } = normalizeSampleForReceiving(sample);
+      const updated = await transitionSampleStatus(
+        ctx.params.id,
+        "received",
+        ctx.state.user!.id,
+        body.notes,
+        { allowSameStatus: true },
+      );
+
+      return Response.json({
+        data: updated,
+        meta: { alreadyReceived },
+      });
+    }
+
     if (!hasPermission(ctx.state.user!.permissions, "sample:update")) {
       return Response.json({ error: { code: "FORBIDDEN" } }, { status: 403 });
     }
-
-    const body = await ctx.req.json();
 
     if (body.status) {
       const sample = await transitionSampleStatus(

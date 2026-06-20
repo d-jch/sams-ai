@@ -160,6 +160,27 @@ export async function listSamples(
   return paginatedResult(rows.map(rowToSample), total, page, limit);
 }
 
+export function isSampleReceivable(status: SampleStatus): boolean {
+  return ["draft", "submitted", "registered"].includes(status);
+}
+
+export function normalizeSampleForReceiving(sample: Sample): {
+  sample: Sample;
+  alreadyReceived: boolean;
+} {
+  if (sample.status === "received") {
+    return { sample, alreadyReceived: true };
+  }
+
+  if (!isSampleReceivable(sample.status)) {
+    throw new ConflictError(
+      `Sample cannot be received from status '${sample.status}'`,
+    );
+  }
+
+  return { sample, alreadyReceived: false };
+}
+
 export async function getSampleById(id: string): Promise<SampleWithRelations> {
   // deno-lint-ignore no-explicit-any
   const row = await queryOne<any>`
@@ -280,6 +301,7 @@ export async function transitionSampleStatus(
   newStatus: SampleStatus,
   userId: string,
   _notes?: string,
+  { allowSameStatus = false }: { allowSameStatus?: boolean } = {},
 ): Promise<Sample> {
   return await withTransaction(async (client) => {
     // deno-lint-ignore no-explicit-any
@@ -290,7 +312,11 @@ export async function transitionSampleStatus(
     const existing = existingResult.rows[0];
     if (!existing) throw new NotFoundError("Sample", id);
 
-    validateTransition(existing.status as SampleStatus, newStatus);
+    if (!(allowSameStatus && existing.status === newStatus)) {
+      validateTransition(existing.status as SampleStatus, newStatus);
+    } else {
+      return rowToSample(existing);
+    }
 
     const updates: string[] = [
       "status = $1",

@@ -14,6 +14,12 @@ export const handler = define.handlers({
         error: { code: "NOT_FOUND", message: "No sample with that barcode" },
       }, { status: 404 });
     }
-    return Response.json({ data: sample });
+
+    return Response.json({
+      data: {
+        ...sample,
+        receivedAt: sample.receivedDate ?? null,
+      },
+    });
   },
 });

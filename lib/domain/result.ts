@@ -196,6 +196,14 @@ export async function uploadResultFile(params: {
     throw new ValidationError(`Invalid file kind: ${params.fileKind}`);
   }
 
+  // Verify order exists and is not deleted
+  const order = await queryOne<{ id: string }>`
+    SELECT id FROM orders WHERE id = ${params.orderId} AND deleted_at IS NULL
+  `;
+  if (!order) {
+    throw new NotFoundError("Order", params.orderId);
+  }
+
   // Verify reaction exists and belongs to the order
   // deno-lint-ignore no-explicit-any
   const reaction = await queryOne<any>`
