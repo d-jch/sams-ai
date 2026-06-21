@@ -2,7 +2,6 @@ import { query, queryOne } from "../db/query.ts";
 import { withTransaction } from "../db/transaction.ts";
 import { paginatedResult, paginateParams } from "../pagination.ts";
 import { ConflictError, NotFoundError, ValidationError } from "../errors.ts";
-import { hasResultsForOrder } from "./result.ts";
 import { logAudit } from "../audit.ts";
 import {
   getActiveServiceVersionByCode,
@@ -136,9 +135,20 @@ async function replacePortalOrderChildren(
     serviceCode: "sanger_sequencing",
     reactions,
   };
-  const activeService = await getActiveServiceVersionByCode(
-    "sanger_sequencing",
-  );
+  const activeServiceResult = await client.queryObject<{
+    serviceId: string;
+    serviceVersionId: string;
+  }>({
+    text: `SELECT s.id AS "serviceId", sv.id AS "serviceVersionId"
+      FROM services s
+      JOIN service_versions sv ON sv.service_id = s.id
+      WHERE s.service_code = $1
+        AND s.is_active = true
+        AND sv.status = 'active'
+      LIMIT 1`,
+    args: ["sanger_sequencing"],
+  });
+  const activeService = activeServiceResult.rows[0] ?? null;
   const sampleNames = Array.from(
     new Set(
       reactions
@@ -147,8 +157,26 @@ async function replacePortalOrderChildren(
     ),
   );
 
-  // Block edits if result files have been uploaded for this order
-  const hasResults = await hasResultsForOrder(orderId);
+  // Block edits if result files have been uploaded for this order. Use the
+  // transaction client here to avoid exhausting a small DB pool.
+  let hasResults = false;
+  try {
+    const result = await client.queryObject<{ exists: boolean }>({
+      text: `SELECT EXISTS(
+        SELECT 1 FROM result_files
+        WHERE order_id = $1 AND deleted_at IS NULL
+      ) AS exists`,
+      args: [orderId],
+    });
+    hasResults = result.rows[0]?.exists ?? false;
+  } catch (err) {
+    if (
+      !(err instanceof Error && err.message.includes("relation") &&
+        err.message.includes("does not exist"))
+    ) {
+      throw err;
+    }
+  }
   if (hasResults) {
     throw new ConflictError(
       "Cannot edit order after results have been uploaded. Delete results first or contact support.",
