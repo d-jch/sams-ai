@@ -11,7 +11,7 @@ async function seed() {
       INSERT INTO roles (name, description, permissions) VALUES
         ('admin', '系统管理员', '["*"]'),
         ('lab_manager', '实验室经理', '["sample:*","order:*","customer:*","equipment:*","reagent:*","report:*","quality:*","workflow:*","user:read"]'),
-        ('technician', '实验室技术员', '["sample:read","sample:update","order:read","equipment:read","reagent:read","workflow:read"]'),
+        ('technician', '实验室技术员', '["sample:read","sample:update","sample:receive","order:read","equipment:read","reagent:read","workflow:read"]'),
         ('sales', '销售人员', '["order:create","order:read","order:update","customer:*","sample:read"]'),
         ('analyst', '生信分析师', '["sample:read","order:read","workflow:read","report:read"]'),
         ('viewer', '只读用户', '["sample:read","order:read","customer:read","report:read"]'),
