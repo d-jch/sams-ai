@@ -19,7 +19,7 @@ Deno.test("app wrapper renders Fresh partial navigation shell", async () => {
   const response = await handler(new Request("http://localhost/"));
   const html = await response.text();
 
-  assertIncludes(html, '<html lang="zh-CN">');
+  assertIncludes(html, '<html lang="zh-CN" data-theme="dark">');
   assertIncludes(html, "f-client-nav");
   assertIncludes(html, "f-view-transition");
   assertIncludes(html, "frsh:partial:body");

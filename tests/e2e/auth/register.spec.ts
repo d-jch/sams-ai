@@ -70,7 +70,7 @@ test.describe("Register", () => {
     const unique = `test_${Date.now()}`;
     await registerPage.register(`${unique}@test.example.com`, "Secure123!");
     // Fresh account → lands on dashboard or login depending on auto-login behaviour
-    await page.waitForURL(/\/(login|samples|portal)/);
+    await page.waitForURL(/\/(lab|login|samples|portal)/);
     await expect(page).not.toHaveURL(/\/register/);
   });
 });

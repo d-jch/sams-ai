@@ -15,7 +15,7 @@ test.describe("Login", () => {
     await expect(loginPage.submitButton).toBeVisible();
   });
 
-  test("redirects already-authenticated staff to /samples", async ({ page }) => {
+  test("redirects already-authenticated staff to the dashboard", async ({ page }) => {
     // Pre-condition: unauthenticated user stays on login
     await expect(page).toHaveURL(/\/login/);
   });
@@ -32,12 +32,12 @@ test.describe("Login", () => {
     await expect(page).toHaveURL(/\/login/);
   });
 
-  test("successful login redirects staff to /samples", async ({ page }) => {
+  test("successful login redirects staff to the dashboard", async ({ page }) => {
     await loginPage.login(
       process.env.TEST_ADMIN_USER ?? "admin",
       process.env.TEST_ADMIN_PASS ?? "12345678",
     );
-    await page.waitForURL(/\/(samples|portal)/);
+    await page.waitForURL(/\/(lab|samples|portal)/);
     await expect(page).not.toHaveURL(/\/login/);
   });
 

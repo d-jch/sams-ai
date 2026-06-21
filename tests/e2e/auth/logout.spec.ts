@@ -10,7 +10,7 @@ test.describe("Logout", () => {
       process.env.TEST_ADMIN_USER ?? "admin",
       process.env.TEST_ADMIN_PASS ?? "12345678",
     );
-    await page.waitForURL(/\/(samples|portal)/);
+    await page.waitForURL(/\/(lab|samples|portal)/);
   });
 
   test("logout clears session and redirects to login", async ({ page }) => {
