@@ -2,6 +2,7 @@ _fresh/
 node_modules/
 .deno/
 uploads/
+vite.config.ts.timestamp-*.mjs
 *.log
 .env
 .env.local
